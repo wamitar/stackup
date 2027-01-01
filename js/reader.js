@@ -6,8 +6,18 @@ async function getJson(url, doFetch) {
   try { res = await doFetch(url, { credentials: "omit", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) }); }
   catch { const e = new Error(`Could not read ${url}. The site may be down, or it may not let other sites read this file (no CORS header).`); e.blocked = true; throw e; }
   if (!res.ok) { const e = new Error(`${url} answered ${res.status}.`); e.status = res.status; throw e; }
-  const text = await res.text();
-  if (text.length > MAX) throw new Error(`${url} is over 2 MB, which is too large for a network file.`);
+  // Stop reading at the limit, so a hostile site cannot fill the visitor's memory.
+  const tooBig = () => new Error(`${url} is over 2 MB, which is too large for a network file.`);
+  if (Number(res.headers.get("content-length")) > MAX) { await res.body?.cancel(); throw tooBig(); }
+  let text = "", size = 0; const decoder = new TextDecoder(), reader = res.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > MAX) { await reader.cancel(); throw tooBig(); }
+    text += decoder.decode(value, { stream: true });
+  }
+  text += decoder.decode();
   try { return JSON.parse(text); } catch { const e = new Error(`${url} is not JSON.`); e.status = 404; throw e; }
 }
 

@@ -66,3 +66,13 @@ test("reader resolves folders, network URLs and files, and refuses http", async 
   await assert.rejects(readNetwork("https://b.example/", { doFetch }), /Found no agent-manifest/);
   assert.throws(() => toUrl("http://a.example"), /https/); assert.throws(() => toUrl("javascript:alert(1)"), /https/);
 });
+test("reader stops at 2 MB, with or without a length header", async () => {
+  for (const headers of [{}, { "content-length": "9000000" }]) await assert.rejects(readNetwork("https://a.example/x.json", { doFetch: async () => new Response("x".repeat(2_100_000), { headers }) }), /over 2 MB/);
+});
+test("a huge network is refused, and the largest allowed loop is quick", () => {
+  const loop = (n) => ({ tools: Array.from({ length: n }, (_, i) => ({ name: `a${i}`, instructions: "x", tools: [`a${(i + 1) % n}`] })) });
+  assert.throws(() => inspect(loop(300), "a0"), /more than Stackup can draw/);
+  const t = Date.now(); assert.equal(inspect(loop(60), "a0").joints.length, 60); assert.ok(Date.now() - t < 3000);
+  const full = { tools: Array.from({ length: 24 }, (_, i) => ({ name: `a${i}`, instructions: "x", tools: Array.from({ length: 24 }, (_, j) => `a${j}`) })) };
+  const u = Date.now(); inspect(full, "a0"); assert.ok(Date.now() - u < 5000);
+});

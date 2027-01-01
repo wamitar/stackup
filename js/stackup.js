@@ -97,6 +97,10 @@ export function inspect(network, frontMan) {
   const entries = network.tools.filter((t) => t && typeof t.name === "string");
   const agents = new Map(entries.filter((t) => t.instructions && !t.toolbox && !t.class).map((t) => [t.name, t]));
   if (!agents.size) throw new Error("This network has no agents with instructions, so there is nothing to inspect.");
+  // The largest public network found had 8 agents. Past this size, checking every route
+  // could freeze the page, so a hostile or broken file is refused instead.
+  const links = [...agents.values()].reduce((n, t) => n + (Array.isArray(t.tools) ? t.tools.length : 0), 0);
+  if (agents.size > 60 || links > 600) throw new Error(`This network has ${agents.size} agents and ${links} links, which is more than Stackup can draw. The limit is 60 agents and 600 links.`);
   const front = agents.has(frontMan) ? frontMan : [...agents.keys()][0];
   if (frontMan && front !== frontMan) notes.push(`The manifest names “${frontMan}” as the front agent, but the network has no such agent. Used “${front}”.`);
 
