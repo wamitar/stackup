@@ -42,6 +42,7 @@ export class Stage {
       face: new T.MeshBasicMaterial({ color: 0xf1f2f3, toneMapped: false }),
     };
     new ResizeObserver(() => { if (!this.report) return; if (this.isTall() !== this.tall) this.render(this.report, this.selected, this.piece); else { this.size(); this.draw(); } }).observe(host);
+    document.fonts?.load('600 20px "Archivo"').then(() => this.report && !this.jobs.size && this.render(this.report, this.selected, this.piece));
     host.addEventListener("click", (e) => { if (e.target === r.domElement) this.hit(e); });
   }
 
@@ -90,11 +91,11 @@ export class Stage {
     // Name and tools, as a label on the lid so it keeps the lid's perspective.
     const px = 150, cv = document.createElement("canvas"); cv.width = Math.round(w * px); cv.height = Math.round(d * px);
     const x = cv.getContext("2d"), fs = 0.33 * px, left = 0.3 * px;
-    x.fillStyle = p.peer ? "#15181c" : "#fff"; x.textBaseline = "middle"; x.font = `600 ${fs}px "Instrument Sans", sans-serif`;
+    x.fillStyle = p.peer ? "#15181c" : "#fff"; x.textBaseline = "middle"; x.font = `600 ${fs}px "Archivo", "Instrument Sans", sans-serif`;
     const name = p.name.replace(/_/g, " "), room = cv.width - left * 1.6;
-    const size = Math.min(fs, (fs * room) / x.measureText(name).width); x.font = `600 ${Math.max(size, fs * 0.66)}px "Instrument Sans", sans-serif`;
+    const size = Math.min(fs, (fs * room) / x.measureText(name).width); x.font = `600 ${Math.max(size, fs * 0.66)}px "Archivo", "Instrument Sans", sans-serif`;
     const y0 = hasTools ? 0.4 * px : cv.height * 0.38; x.fillText(clip(name, 34), left, y0);
-    x.font = `500 ${fs * 0.72}px "Instrument Sans", sans-serif`; x.fillStyle = p.peer ? "#4b5159" : "#b4bac2";
+    x.font = `500 ${fs * 0.72}px "Archivo", "Instrument Sans", sans-serif`; x.fillStyle = p.peer ? "#4b5159" : "#b4bac2";
     p.lines.forEach((t, i) => x.fillText(clip(t.replace(/_/g, " "), Math.floor(room / (fs * 0.37))), left, y0 + (0.37 + i * 0.3) * px));
     const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 16;
     const lid = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })); lid.userData.own = true;

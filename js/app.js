@@ -236,7 +236,7 @@ export class Stackup {
     $("#do-proof").textContent = this.testing ? "Testing…" : `Run ${RUNS} tests`;
     $("#do-stop").hidden = !this.testing;
     $("#proof-cost").textContent = `${(RUNS + 1) * hops} to ${(RUNS + 1) * hops * 4} model calls on your key.`;
-    const out = $("#proof-out"); out.hidden = !r;
+    const out = $("#proof-out"); out.hidden = !r; $("#proof-idle").hidden = !!r;
     if (!r) return;
     const strip = make("ol", { className: "runs" });
     for (let i = 0; i < RUNS; i++) {
@@ -263,8 +263,9 @@ export class Stackup {
     for (const b of document.querySelectorAll("[data-specimen]")) b.addEventListener("click", () => this.openSpecimen(b.dataset.specimen));
     const form = $("#load-form");
     const load = async (address, wanted) => {
-      this.say("Reading the site’s public files…");
+      this.say("Reading the site’s public files…"); $("#sheet").setAttribute("aria-busy", "true");
       try { await this.openAddress(address, wanted); this.say(`${this.title} is on the sheet.`); } catch (e) { this.complain(e.message); }
+      $("#sheet").removeAttribute("aria-busy");
     };
     form.addEventListener("submit", (e) => { e.preventDefault(); load(form.address.value); });
     $("#others-select").addEventListener("change", (e) => load(this.address, e.target.value));
@@ -309,6 +310,10 @@ export class Stackup {
 
   /** The two rows of sample answers in the problem section, scored by the real function. */
   bindSamples() {
+    // The real instructions of the example's stress checker, with what a redline adds.
+    const ex = SPECIMENS[0], fix = redline(ex.network, inspect(ex.network, ex.front), ex.start), line = (text, add) => make("li", { className: add ? "add" : "", textContent: text });
+    const agent = ex.network.tools.find((t) => t.name === fix.agent);
+    $("#listing").append(...agent.instructions.trim().split("\n").map((t) => line(nice(t))), line(nice(fix.rule), true), line(`Tools: ${agent.tools.map((t) => nice(t.replace("website_", ""))).join(", ")}`), line(`Tool: ${nice(fix.added.join(", ").replace("website_", ""))}`, true));
     $(".dots").append(...Array.from({ length: 363 }, (_, i) => make("i", { className: i < 186 ? "could" : "" })));
     for (const row of document.querySelectorAll("[data-samples]")) {
       const h = entropy(row.dataset.samples.split(","));

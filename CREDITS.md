@@ -8,7 +8,9 @@
 | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | 033b4aa | MIT | Design guidance: working example first, plain words |
 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills), web-design-guidelines | 18e8440 | See repository | Accessibility and interaction checklist |
 | [three.js](https://github.com/mrdoob/three.js), npm package, bundled in `js/vendor/three.js` | 0.188.0 | MIT | The 3D assembly |
-| Instrument Sans, through Fontsource | 6.0.1 | SIL OFL 1.1 | All text |
+| Archivo, through Fontsource | npm package | SIL OFL 1.1 | Headings and large figures |
+| Instrument Sans, through Fontsource | 6.0.1 | SIL OFL 1.1 | Body text |
+| [Krirox/anti-ai-slop-skills](https://github.com/Krirox/anti-ai-slop-skills) | 666bdd6 | See repository | Design review checklist |
 
 No code or text from the design skills is in this project. Their scripts were not run.
 

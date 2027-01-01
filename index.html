@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#eceef0">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="agent-manifest" href="agent-manifest.json">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script type="module" src="js/app.js"></script>
@@ -84,11 +85,14 @@
 </section>
 
 <section class="wrap how" aria-labelledby="how-h">
-  <h2 id="how-h">It looks for two things</h2>
+  <h2 id="how-h">This is the line that’s missing</h2>
   <div class="how-body">
-    <div><h3>Can anyone re-read it?</h3><p>An agent further along needs the same tool. In the model, tools are the gauges. No gauge, no second reading.</p></div>
-    <div><h3>Is anyone told to?</h3><p>Having the tool is not enough. The agent’s instructions have to ask for the check.</p></div>
-    <p class="how-end">Engineers do this before building anything. Every part can be in tolerance and the assembly still fails, because errors stack up at the joints.</p>
+    <figure class="listing"><figcaption>Instructions for the stress checker, from the example above</figcaption><ol id="listing"></ol></figure>
+    <div>
+      <p>The stress checker had no way to look up the alloy, so it believed the clerk. Stackup gives it the clerk’s tool and tells it to use it. Green is what gets added.</p>
+      <p>It needs both. A tool nobody is told to use sits there, which is the case in about half the handovers below. An instruction with no tool behind it is worse, because it looks like a check.</p>
+      <p>I study mechanical engineering. We run a stack-up before anything is cut, because parts that each pass inspection can still add up to an assembly that doesn’t fit.</p>
+    </div>
   </div>
 </section>
 
@@ -108,6 +112,7 @@
       <p class="small" id="proof-key">Needs a model key, which stays in your browser. <a href="#assistant">Add one below</a>.</p>
     </form>
     <div class="proof-side">
+      <div id="proof-idle" class="idle"><h3>No tests run yet</h3><span>Test 1</span><span>Test 2</span><span>Test 3</span><span>Test 4</span><span>Test 5</span></div>
       <div id="proof-out" aria-live="polite" hidden></div>
       <p class="proof-how">Run it once. Fit a check in the model above, then run it again. The difference is what the check is worth.</p>
     </div>
@@ -115,7 +120,7 @@
 </section>
 
 <section class="wrap survey" id="survey">
-  <h2>363 handovers between public agents. We found a working check in none.</h2>
+  <h2>Stackup read 363 handovers between public agents. None had a working check.</h2>
   <div class="dots" role="img" aria-label="363 dots, one for each handover. 186 could be checked with a tool the next agent already has. 177 could not."></div>
   <div class="survey-body">
     <p><b>186</b>could be checked today. The next agent already has the tool, and nothing tells it to look.</p>
@@ -126,7 +131,7 @@
 
 <section class="wrap use" id="use">
   <h2>Put it in your build</h2>
-  <p class="intro">Three small files and nothing to install. The build stops when a handover has no check.</p>
+  <p class="intro">Copy three files. If someone adds an agent whose answers nobody else can re-read, the build fails and names the handover.</p>
   <pre tabindex="0"><code>node tools/stackup.mjs https://your-site.example/ --fail-on open</code></pre>
   <p class="small">Other agentic websites can also call Stackup to inspect themselves, at <code id="peer-url">stackup_inspection_desk</code>.</p>
 </section>
@@ -156,6 +161,6 @@
   </ul>
 </section>
 </main>
-<footer class="wrap">Stackup, an entry in the Open Agentic Web Challenge.</footer>
+<footer class="wrap">Stackup, built by a mechanical engineering student for the Open Agentic Web Challenge, January 2027.</footer>
 </body>
 </html>
