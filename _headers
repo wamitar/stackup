@@ -26,6 +26,10 @@
   Access-Control-Allow-Origin: *
 /data/survey.json
   Access-Control-Allow-Origin: *
+/data/validation.json
+  Access-Control-Allow-Origin: *
+/data/results-delivery.json
+  Access-Control-Allow-Origin: *
 /js/stackup.js
   Access-Control-Allow-Origin: *
 /runtime/sandbox-worker.js

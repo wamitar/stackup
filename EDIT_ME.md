@@ -19,7 +19,7 @@ After changing the `.hocon` or `agent-manifest.json`, clone https://github.com/c
 node ../agentic-web/skills/agentify-website/scripts/build_network.mjs stackup_inspection_desk.hocon --manifest agent-manifest.json
 ```
 
-If you change a joint's verdict rules, rerun the tests and the survey, then update the numbers in `index.html` (363, 186, 177, 216, 119) and the dot counts in `bindSamples` in `js/app.js`, or they will no longer match the tool.
+If you change a joint's verdict rules, rerun the tests, `tools/survey.mjs` and `tools/validate.mjs`, then update the numbers in the findings section of `index.html` (the dots read theirs from `data-total` and `data-could`), or they will no longer match the tool.
 
 ## Leave alone
 

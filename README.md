@@ -25,13 +25,27 @@ Both: checked. First only: check not used. Second only: empty check. Neither: no
 
 The proof test hands an agent a known wrong figure and runs the published instructions on a real model, five times, plus one control run. Code looks for the figures in the final answer.
 
+The comparison runs the same test on four versions of a handover: as published, tool only, instruction only, and both. That shows which part of a check does the work. Rates come with a 95% Wilson interval. From the command line:
+
+```
+STACKUP_KEY=... node tools/bench.mjs --base https://openrouter.ai/api/v1 --model <name> --runs 20
+```
+
+### Measured
+
+Delivery planner to quote desk, Claude Haiku, 1 January 2027, five runs per version. The wrong date reached the customer alone 5 of 5 times as published, 5 of 5 with the tool only, 5 of 5 with the instruction only (each time with a caution), and 0 of 5 with both. With both, every answer gave the right lead time and said the sources disagree. Controls passed. This is one handover in a made-up network, run in an agent workspace and not in the browser runtime. `data/results-delivery.json` has all 24 answers.
+
 ## The survey
 
-`data/survey.json` was made by `tools/survey.mjs` on 1 January 2027 from public GitHub repositories behind the challenge's list of agentic websites. It skips tests, examples, templates, copies and the organisers' own examples. It holds totals only. All 109 sentences that could have been a check were also read one by one. One network sends its answers to a second agent for review, which this method counts as an empty check.
+`data/survey.json` was made by `tools/survey.mjs` on 1 January 2027 from public GitHub repositories behind the challenge's list of agentic websites. It skips tests, examples, templates, copies and the organisers' own examples. It holds totals only. All 109 sentences that could have been a check were also read one by one.
+
+### Testing the reader
+
+`tools/validate.mjs` plants sentences in the 181 public handovers that could be checked. `tools/wordings.json` holds two sets, both written before either was run. The first found a real weakness: the reader knew 5 of 12 ordinary ways to ask for a check. It was improved on that set only, then run once on the second: 11 of 12 checks found, 2 of 8 decoys mistaken for checks. It was not changed after that. The wordings and the reader have the same author, so treat this as a floor test, not an independent one.
 
 ## Limits
 
-Verdicts describe structure, not truth. Checks in site code are invisible to it, unusual wording can be missed, and any shared tool counts as able to re-read.
+Verdicts describe structure, not truth. Checks in site code are invisible to it, unusual wording can be missed, and a shared tool counts as able to re-read unless its name says it changes something, such as `open_` or `book_`.
 
 Independent entry, not endorsed by Cognizant or any partner. See `CREDITS.md` and `EDIT_ME.md`.
 

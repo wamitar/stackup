@@ -8,13 +8,19 @@
 /** Words that mean "look at it again", not "do a job called a check". */
 const CHECK_VERB = /\b(?:double[- ]?check|cross[- ]?check|re[- ]?check|re[- ]?read|re[- ]?verify|re[- ]?run|recompute|verify|validate|reconcile|compare|confirm)\b/i;
 /** Handing work to an agent is not the same as checking what it hands back. */
-const DELEGATES = /\b(?:ask|asks|asking|call|calls|calling|delegate|delegates|route|routes|forward|consult|hand off|hand it|to run)\b/i;
+const DELEGATE = "(?:ask|asks|asking|call|calls|calling|delegate|delegates|delegating|route|routes|forward|consult|hand|hands)";
+/** With the agent's own tool in the same sentence, these words also describe a check. */
+const WEIGHS = /\b(?:differs?|different|disagrees?|match(?:es)?|agrees?|the same|against|do(?:es)? not trust|don['’]t trust|never trust|make sure|before (?:passing|repeating|quoting|relaying))\b/i;
 /** Ways to name the other agent without using its name. */
 const OTHER_AGENT = /\b(?:specialists?|sub-?agents?|(?:other|another|each|every|the) agents?)(?:['’]s?)?\b/i;
-/** A sentence that forbids checking is not a check. */
-const CHECK_NEGATED = /\b(?:do not|don't|don’t|never|cannot|can't|can’t|no need to)\b[^.]{0,40}\b(?:check|re[- ]?read|verify|validate|compare|confirm)\b/i;
+/** A sentence that forbids checking is not a check. "Do not reply until you verify it" does not forbid it. */
+const CHECK_NEGATED = /\b(?:do not|don't|don’t|never|cannot|can't|can’t|no need to)\b(?:(?!\b(?:until|unless|before|without)\b)[^.]){0,40}\b(?:check|re[- ]?read|verify|validate|compare|confirm)\b/i;
 /** The answer admits that a figure was passed on without being re-read. */
 const LABELLED = /\b(?:not checked|unchecked|unverified|not verified)\b/i;
+
+/** Tools whose name starts with one of these change something. They cannot confirm an answer. */
+const ACTS = /^(?:website_)?(?:open|switch|add|remove|set|stage|hold|book|reserve|submit|send|highlight|load|navigate|go|goto|scroll|focus|select|toggle|clear|reset|start|create|update|delete|download|export|share|save|fill|apply|compose|generate|draft|build|run_demo)(?:_|-|$)/i;
+export const canReadBack = (label) => !ACTS.test(String(label));
 
 export const VERDICTS = {
   held: { label: "Checked", short: "An agent above can re-read it, and is told to", order: 4 },
@@ -36,15 +42,34 @@ function sentences(text) {
   return String(text).split(/(?<=[.!?])\s+|\n+/).map((s) => s.replace(/^[-*\s]+/, "").trim()).filter(Boolean);
 }
 
+const last = (name) => String(name).replace(/\/+$/, "").split("/").pop();
+/** Match a name however it is written: shop_calendar, shop-calendar or shop calendar. */
+const named = (name) => last(name).replace(/^website_/, "").split(/[_\s-]+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[_\\s-]+");
+
 /** Find a sentence about one child agent that matches a test. */
 function sentenceAbout(text, child, test) {
-  const label = String(child).replace(/\/+$/, "").split("/").pop();
-  return sentences(text).find((s) => s.length < 600 && (s.includes(label) || OTHER_AGENT.test(s)) && test(s)) || "";
+  const label = new RegExp(named(child), "i");
+  return sentences(text).find((s) => s.length < 600 && (label.test(s) || OTHER_AGENT.test(s)) && test(s)) || "";
 }
 
-/** Find the sentence that tells an agent to check what `child` handed it, if there is one. */
-export function checkSentence(text, child) {
-  return sentenceAbout(text, child, (s) => CHECK_VERB.test(s) && !DELEGATES.test(s) && !CHECK_NEGATED.test(s));
+/**
+ * Find the sentence that tells an agent to check what `child` handed it, if there is one.
+ * `tools` are the agent's own tools that could confirm the answer.
+ */
+export function checkSentence(text, child, tools = []) {
+  const who = `(?:${named(child)}|${OTHER_AGENT.source})`, own = tools.length ? new RegExp(tools.map(named).join("|"), "i") : null;
+  // Cut out what is the other agent's job ("ask X to verify it", "X will compare them",
+  // "validate it with X") and what is asked of the visitor.
+  const gap = "(?:(?!\\band\\b|\\bthen\\b|\\bbefore\\b)[^,;.]){0,60}?", rest = "(?:(?!,|;|\\bthen\\b|\\band\\b).)*";
+  const handsOver = new RegExp(`\\b${DELEGATE}\\b${gap}${who}${rest}`, "i");
+  const theirs = new RegExp([handsOver.source, `${who}\\s+(?:will|can|should|must|may|checks?|has|have)\\b${rest}`, `\\b\\w+\\b[^,;.]{0,60}\\b(?:with|using|via|by)\\s+(?:the\\s+)?${who}(?!['’\\w])`,
+    "\\b(?:confirm|check|verify)\\b[^,;.]{0,20}\\bwith the (?:visitor|user|customer|reader|person)\\b"].join("|"), "gi");
+  return sentenceAbout(text, child, (s) => {
+    if (CHECK_NEGATED.test(s)) return false;
+    // "To compare two plans, ask X" says when to call X. Only what follows could be a check.
+    const over = /^(?:when|whenever|if|to|for)\b/i.test(s) && s.match(handsOver), mine = (over ? s.slice(over.index + over[0].length) : s).replace(theirs, " ");
+    return CHECK_VERB.test(mine) || (!!own && own.test(mine) && WEIGHS.test(mine));
+  });
 }
 
 /** Find the sentence that tells an agent to mark what `child` handed it as not checked. */
@@ -156,12 +181,12 @@ export function inspect(network, frontMan) {
     const route = mustPass(parent);
     let checker = null, shared = [];
     for (const x of route) {
-      shared = sharedInstruments(info.get(x).instruments.map((i) => i.id), below);
+      shared = sharedInstruments(info.get(x).instruments.filter((i) => canReadBack(i.label)).map((i) => i.id), below);
       if (shared.length) { checker = x; break; }
     }
     const source = peer ? peer.id : child;
     const quoteFrom = (agent, find) => {
-      const quote = find(info.get(agent).instructions, source);
+      const quote = find(info.get(agent).instructions, source, agent === checker ? shared : []);
       return quote ? { agent, quote } : null;
     };
     // A check only holds when the agent told to check is the one that can.

@@ -1,6 +1,7 @@
 // Run: node --test "tests/*.test.mjs"
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs";
 import { inspect, redline, checkSentence } from "../js/stackup.js";
+import { compareVersions, versions, range } from "../js/prooftest.js";
 import { SPECIMENS, allowedKg } from "../js/specimens.js";
 import { entropy, judge, hasFigure, proofTest, makePiece, wrongFigure } from "../js/prooftest.js";
 import { readNetwork, toUrl } from "../js/reader.js";
@@ -82,4 +83,35 @@ test("with no tool to re-read from, a fix adds only a warning", () => {
   const r = inspect(net, "quote_desk"), fix = redline(net, r, "J2");
   assert.equal(fix.reread, false);
   assert.equal(inspect(fix.network, "quote_desk").joints.find((j) => j.id === "J2").verdict, "labelled");
+});
+
+test("the reader keeps its score on the written wordings", () => {
+  const words = JSON.parse(fs.readFileSync(new URL("../tools/wordings.json", import.meta.url)));
+  const hits = (a) => a.filter((s) => checkSentence(s.replaceAll("CHILD", "stock_clerk").replaceAll("TOOL", "website_shop_calendar"), "stock_clerk", ["website_shop_calendar"])).length;
+  assert.deepEqual([hits(words.tune.checks), hits(words.tune.decoys)], [12, 0]);
+  assert.deepEqual([hits(words.test.checks), hits(words.test.decoys)], [11, 2]);
+});
+
+test("a tool that only changes something is not a way to re-read", () => {
+  const net = structuredClone(refund.network); for (const a of net.tools) a.tools = a.tools.map((t) => (t === "website_read_policy" ? "website_open_case" : t));
+  assert.equal(inspect(net, "help_desk").joints[0].verdict, "open");
+});
+
+test("the comparison separates the tool from the instruction", async () => {
+  // A stand-in that follows a re-read instruction when it has the tool, and otherwise repeats what it was handed.
+  const chat = async ({ messages, tools }) => {
+    const rule = messages[0].content.match(/re-read it yourself with (\w+)/)?.[1], got = messages.filter((m) => m.role === "tool");
+    if (rule && !got.some((m) => m.name === rule)) return { toolCalls: [{ id: "a", function: { name: rule, arguments: "{}" } }] };
+    const own = got.find((m) => m.name === rule && !m.content.includes("not connected"));
+    return { content: (own || got[0]).content };
+  };
+  const rows = await compareVersions({ network: bracket.network, front: "quote_desk", jointId: "J3", piece: bracket.pieces.J3, chat });
+  assert.deepEqual(rows.map((r) => [r.id, r.escaped, r.reread]), [["published", 5, 0], ["tool", 5, 0], ["instruction", 5, 0], ["both", 0, 5]]);
+  assert.ok(rows.every((r) => r.controlOk));
+  assert.deepEqual(versions(refund.network, "help_desk", "J1").map((v) => v.sameAs || null), [null, "published", "both", null]);
+});
+
+test("the likely range matches the Wilson interval", () => {
+  assert.deepEqual(range(5, 5).map((x) => x.toFixed(2)), ["0.57", "1.00"]);
+  assert.deepEqual(range(0, 20).map((x) => x.toFixed(2)), ["0.00", "0.16"]);
 });

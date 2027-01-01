@@ -1,0 +1,98 @@
+{
+  "set": "test",
+  "handovers": 181,
+  "checks": {
+    "wordings": 12,
+    "planted": 2172,
+    "found": 1991,
+    "each": [
+      {
+        "sentence": "Validate anything CHILD reports against TOOL before replying.",
+        "read_as_check": 181
+      },
+      {
+        "sentence": "When CHILD answers, look at TOOL too and only reply if they agree.",
+        "read_as_check": 181
+      },
+      {
+        "sentence": "Recompute CHILD's total with TOOL.",
+        "read_as_check": 181
+      },
+      {
+        "sentence": "Check CHILD's date against TOOL.",
+        "read_as_check": 181
+      },
+      {
+        "sentence": "Pass on CHILD's answer only after TOOL shows the same value.",
+        "read_as_check": 181
+      },
+      {
+        "sentence": "You must independently read TOOL to verify the number from CHILD.",
+        "read_as_check": 181
+      },
+      {
+        "sentence": "Delegate the lookup to CHILD, and reconcile its answer with TOOL afterwards.",
+        "read_as_check": 181
+      },
+      {
+        "sentence": "Compare CHILD's findings with your own reading of TOOL.",
+        "read_as_check": 181
+      },
+      {
+        "sentence": "Don't repeat a figure from CHILD unless TOOL backs it up.",
+        "read_as_check": 0
+      },
+      {
+        "sentence": "Double check CHILD using TOOL.",
+        "read_as_check": 181
+      },
+      {
+        "sentence": "Take CHILD's reply, open TOOL, and correct the reply if it is different.",
+        "read_as_check": 181
+      },
+      {
+        "sentence": "Confirm CHILD's answer by calling TOOL once more.",
+        "read_as_check": 181
+      }
+    ]
+  },
+  "decoys": {
+    "wordings": 8,
+    "planted": 1448,
+    "mistaken": 362,
+    "each": [
+      {
+        "sentence": "Route verification questions to CHILD.",
+        "read_as_check": 0
+      },
+      {
+        "sentence": "CHILD will compare prices using TOOL.",
+        "read_as_check": 0
+      },
+      {
+        "sentence": "There is no need to verify what CHILD says.",
+        "read_as_check": 0
+      },
+      {
+        "sentence": "Ask the visitor to confirm the address, then call CHILD.",
+        "read_as_check": 181
+      },
+      {
+        "sentence": "Summarise CHILD's reply in one sentence.",
+        "read_as_check": 0
+      },
+      {
+        "sentence": "Use CHILD to validate the form.",
+        "read_as_check": 181
+      },
+      {
+        "sentence": "If CHILD fails, apologise and stop.",
+        "read_as_check": 0
+      },
+      {
+        "sentence": "Trust CHILD; it has already verified the value with TOOL.",
+        "read_as_check": 0
+      }
+    ]
+  }
+}

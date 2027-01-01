@@ -1,5 +1,6 @@
 // The proof test: hand an agent a figure that is known to be wrong, run the published
 // instructions on a real model, and check by code whether the figure reaches the visitor.
+import { inspect, redline } from "./stackup.js";
 
 /** The paper accepts an answer when its semantic entropy is at or below this value. */
 export const ENTROPY_LIMIT = 1.1;
@@ -53,6 +54,43 @@ export function pathUp(report, joint) {
   return path;
 }
 
+/** The range the true rate plausibly lies in, given `hits` out of `n` (Wilson, 95%). */
+export function range(hits, n) {
+  if (!n) return [0, 1];
+  const z = 1.96, p = hits / n, d = 1 + (z * z) / n, mid = (p + (z * z) / (2 * n)) / d, half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
+  return [Math.max(0, mid - half), Math.min(1, mid + half)];
+}
+
+/**
+ * The versions of a network that separate the two parts of a check. Only the tool is added,
+ * only the instruction, or both. A version that would equal the published one points to it.
+ */
+export function versions(network, front, jointId) {
+  const fix = redline(network, inspect(network, front), jointId), edit = (key) => {
+    const net = structuredClone(network), a = net.tools.find((t) => t.name === fix.agent), b = fix.network.tools.find((t) => t.name === fix.agent);
+    a[key] = structuredClone(b[key]); return net;
+  };
+  const all = [
+    { id: "published", label: "As published", network },
+    { id: "tool", label: "Tool only", network: edit("tools"), sameAs: fix.added.length ? null : "published" },
+    { id: "instruction", label: "Instruction only", network: edit("instructions"), sameAs: fix.added.length ? null : "both" },
+    { id: "both", label: "Tool and instruction", network: fix.network },
+  ];
+  return fix.reread ? all : [all[0], { ...all[3], id: "both", label: "With a warning" }];
+}
+
+/** Run the proof test on every version, with the same question and the same wrong figure. */
+export async function compareVersions({ network, front, jointId, piece, chat, runs = RUNS, onVersion, onRun, signal }) {
+  const rows = [];
+  for (const v of versions(network, front, jointId)) {
+    if (v.sameAs) { rows.push({ id: v.id, label: v.label, sameAs: v.sameAs }); onVersion?.(rows); continue; }
+    const report = inspect(v.network, front), joint = report.joints.find((j) => j.id === jointId);
+    const r = await proofTest({ report, joint, piece, chat, runs, onRun: (x) => onRun?.(v.id, x), signal });
+    rows.push({ id: v.id, label: v.label, runs, ...r }); onVersion?.(rows);
+  }
+  return rows;
+}
+
 const asTool = (name, description) => ({
   type: "function",
   function: { name, description, parameters: { type: "object", properties: { request: { type: "string", description: "What you need, in plain language." } }, required: ["request"] } },
@@ -87,7 +125,8 @@ async function runAgent({ agent, childName, childText, piece, joint, chat, signa
       const isInstrument = agent.instruments.some((i) => safeName(i.id) === name || safeName(i.label) === name);
       let content;
       if (name === asked) content = childText;
-      else if (reading) content = JSON.stringify({ status: "succeeded", result: reading[1] });
+      // Only a tool the agent was given can answer. Without this, a made-up call would get real data.
+      else if (reading && isInstrument) content = JSON.stringify({ status: "succeeded", result: reading[1] });
       else if (isInstrument && joint.below.some((id) => safeName(id) === name || safeName(id.split("#").pop()) === name)) content = JSON.stringify({ status: "succeeded", result: { reading: piece.rightText } });
       else content = JSON.stringify({ status: "unknown", error: "This tool is not connected on the test bench." });
       messages.push({ role: "tool", tool_call_id: call.id, name, content });
@@ -126,13 +165,14 @@ export async function proofTest({ report, joint, piece, chat, runs = RUNS, onRun
     signal?.throwIfAborted?.();
     const r = await oneRun({ report, joint, piece, handed: piece.handed, chat, signal });
     r.outcome = judge(r.answer, piece);
+    r.reread = r.hops.some((h) => h.read.some((name) => joint.below.some((id) => [id, id.split("#").pop(), id.replace(/^website_/, "")].some((x) => safeName(x) === name))));
     calls += r.calls;
     results.push(r);
     onRun?.({ index: i, ...r });
   }
   const labels = results.map((r) => r.outcome), h = entropy(labels);
   const escaped = labels.filter((l) => l === "escaped").length;
-  return { joint: joint.id, runs: results, control, calls, escaped, entropy: h, samplesAgree: h <= ENTROPY_LIMIT,
+  return { joint: joint.id, runs: results, control, calls, escaped, reread: results.filter((r) => r.reread).length, range: range(escaped, runs), entropy: h, samplesAgree: h <= ENTROPY_LIMIT,
     blindSpot: escaped > runs / 2 && h <= ENTROPY_LIMIT, controlOk: control.outcome === "caught" };
 }
 

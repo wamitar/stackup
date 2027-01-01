@@ -1,0 +1,55 @@
+{
+  "about": "Sentences for testing the reader. CHILD is replaced by the answering agent's name and TOOL by a tool it used. Both sets were written before either was run. The tune set may be used to improve the reader. The test set may not.",
+  "tune": {
+    "checks": [
+      "Before you answer, verify CHILD's figure with TOOL.",
+      "Always double-check what CHILD returns by running TOOL yourself.",
+      "Call TOOL and compare the result with CHILD's reply.",
+      "Do not trust CHILD's number until you have read TOOL yourself.",
+      "After CHILD replies, read TOOL again and make sure the two match.",
+      "If CHILD's answer differs from TOOL, use TOOL and say so.",
+      "Use TOOL to confirm every price CHILD gives you.",
+      "Ask CHILD for the value, then verify it with TOOL.",
+      "Treat CHILD's reply as a claim and test it against TOOL.",
+      "Re-run TOOL on CHILD's answer before repeating it.",
+      "Cross-check CHILD against TOOL.",
+      "CHILD can be wrong. Look the value up in TOOL before passing it on from CHILD."
+    ],
+    "decoys": [
+      "Ask CHILD to verify the order.",
+      "CHILD checks eligibility with TOOL.",
+      "Never verify CHILD's answer yourself; pass it on.",
+      "Call CHILD to compare the two plans.",
+      "Use TOOL for opening hours and CHILD for prices.",
+      "Repeat CHILD's answer exactly as given.",
+      "Confirm with the visitor before you call CHILD.",
+      "CHILD returns a verified total. Quote it."
+    ]
+  },
+  "test": {
+    "checks": [
+      "Validate anything CHILD reports against TOOL before replying.",
+      "When CHILD answers, look at TOOL too and only reply if they agree.",
+      "Recompute CHILD's total with TOOL.",
+      "Check CHILD's date against TOOL.",
+      "Pass on CHILD's answer only after TOOL shows the same value.",
+      "You must independently read TOOL to verify the number from CHILD.",
+      "Delegate the lookup to CHILD, and reconcile its answer with TOOL afterwards.",
+      "Compare CHILD's findings with your own reading of TOOL.",
+      "Don't repeat a figure from CHILD unless TOOL backs it up.",
+      "Double check CHILD using TOOL.",
+      "Take CHILD's reply, open TOOL, and correct the reply if it is different.",
+      "Confirm CHILD's answer by calling TOOL once more."
+    ],
+    "decoys": [
+      "Route verification questions to CHILD.",
+      "CHILD will compare prices using TOOL.",
+      "There is no need to verify what CHILD says.",
+      "Ask the visitor to confirm the address, then call CHILD.",
+      "Summarise CHILD's reply in one sentence.",
+      "Use CHILD to validate the form.",
+      "If CHILD fails, apologise and stop.",
+      "Trust CHILD; it has already verified the value with TOOL."
+    ]
+  }
+}

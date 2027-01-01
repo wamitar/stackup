@@ -4,7 +4,7 @@ import { SPECIMENS } from "./specimens.js";
 import { Drawing } from "./drawing.js";
 import { Stage, canRender3D } from "./stage.js";
 import { readNetwork } from "./reader.js";
-import { proofTest, draftPiece, makePiece, pathUp, entropy, OUTCOMES, RUNS, ENTROPY_LIMIT } from "./prooftest.js";
+import { proofTest, compareVersions, versions, draftPiece, makePiece, pathUp, entropy, OUTCOMES, RUNS, ENTROPY_LIMIT } from "./prooftest.js";
 
 const $ = (s, root = document) => root.querySelector(s);
 const make = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -24,6 +24,7 @@ export class Stackup {
     this.bindView();
     this.bind();
     this.openSpecimen("bracket", { quiet: true });
+    this.openLink(location.search);
   }
 
   // ---------- operations shared by the page and the assistant ----------
@@ -71,7 +72,7 @@ export class Stackup {
   mount({ title, source, network, front, pieces, start, specimen, others = [], address, about }) {
     const report = inspect(network, front); // throws before anything on the page changes
     about ||= typeof network.metadata?.description === "string" ? network.metadata.description.slice(0, 400) : "";
-    Object.assign(this, { about, title, source, original: network, network, front, report, pieces, specimen, others, address, redlined: [] });
+    Object.assign(this, { about, title, source, original: network, network, front, report, pieces, specimen, others, address, redlined: [], compared: null });
     this.abort?.abort();
     this.result = null;
     this.selected = report.joints.find((j) => j.id === start)?.id || [...report.joints].sort((a, b) => VERDICTS[a.verdict].order - VERDICTS[b.verdict].order)[0]?.id || null;
@@ -114,6 +115,30 @@ export class Stackup {
     this.result = null; this.version++;
     this.render();
     return { ok: true, joint: j.id, before: VERDICTS[before].label, after: VERDICTS[this.current().verdict].label, agent: r.agent, tools_added: r.added, instruction_added: r.rule, state: this.state().summary };
+  }
+
+  /** Fix every handover that is not checked yet. */
+  fitAll() {
+    const left = this.report.joints.filter((j) => j.verdict !== "held" && !this.redlined.some((r) => r.id === j.id));
+    const keep = this.selected;
+    for (const j of left) this.redlineJoint(j.id);
+    if (keep) this.pick(keep);
+    return { ok: true, fitted: left.map((j) => j.id), ...this.state() };
+  }
+
+  /** An address that opens the page on this network and handover. */
+  link() {
+    const u = new URL("../", import.meta.url);
+    if (this.specimen) u.searchParams.set("example", this.specimen); else if (this.address) u.searchParams.set("site", this.address); else return "";
+    if (this.selected) u.searchParams.set("handover", this.selected);
+    return u.href;
+  }
+
+  /** Open what a shared link points to. Another site is only contacted once the visitor presses Inspect. */
+  openLink(search) {
+    const q = new URLSearchParams(search), example = q.get("example"), site = q.get("site"), at = q.get("handover");
+    if (example && SPECIMENS.some((s) => s.id === example)) { this.openSpecimen(example, { quiet: true }); if (at) this.pick(at); }
+    if (site) { $("#address").value = site.slice(0, 400); this.say("This link points to another site. Press Inspect to read it."); this.wanted = at; }
   }
 
   reset() {
@@ -166,6 +191,24 @@ export class Stackup {
       this.result = { joint: j.id, runs: [], error: stopped ? "You stopped the test." : error.message };
       return { ok: false, field: "model", reason: this.result.error };
     } finally { this.testing = false; this.renderProof(); }
+  }
+
+  /** Test four versions of one handover, so the tool and the instruction can be told apart. */
+  async runCompare(id = this.selected) {
+    const check = this.checkProof(id);
+    if (!check.ok) return check;
+    this.pick(check.joint);
+    const joint = check.joint, piece = this.pieces[joint], c = (this.compared = { joint, rows: [], running: true });
+    this.testing = true; this.abort = new AbortController(); this.renderProof();
+    try {
+      const chat = await this.chat(), live = {};
+      c.live = live;
+      await compareVersions({ network: this.original, front: this.front, jointId: joint, piece, chat, signal: this.abort.signal,
+        onRun: (v, r) => { if (!r.control) (live[v] ||= []).push(r.outcome); this.renderProof(); }, onVersion: (rows) => { c.rows = [...rows]; this.renderProof(); } });
+      Object.assign(c, { model: this.model, piece, date: new Date().toISOString() });
+      return { ok: true, joint, model: this.model, versions: c.rows.map((r) => (r.sameAs ? { version: r.label, same_as: r.sameAs } : { version: r.label, got_through: r.escaped, of: r.runs.length, read_the_tool: r.reread })) };
+    } catch (error) { c.error = this.abort.signal.aborted ? "You stopped the test." : error.message; return { ok: false, field: "model", reason: c.error }; }
+    finally { c.running = false; this.testing = false; this.renderProof(); }
   }
 
   // ---------- drawing the page ----------
@@ -221,6 +264,8 @@ export class Stackup {
         make("p", {}, make("ins", { textContent: line.rule })));
     }
     $("#do-reset").hidden = $("#do-download").hidden = !this.redlined.length;
+    $("#do-all").hidden = report.joints.filter((x) => x.verdict !== "held" && !this.redlined.some((r) => r.id === x.id)).length < 2;
+    $("#do-link").hidden = !this.link(); $("#do-link").textContent = "Copy a link to this";
     this.renderProof();
   }
 
@@ -239,7 +284,8 @@ export class Stackup {
     const key = this.hasKey();
     $("#proof-key").hidden = key; $("#do-proof").disabled = !!this.testing;
     $("#do-proof").textContent = this.testing ? "Testing…" : `Run ${RUNS} tests`;
-    $("#do-stop").hidden = !this.testing;
+    $("#do-compare").disabled = !!this.testing; $("#do-stop").hidden = !this.testing;
+    this.renderCompare(j, hops);
     $("#proof-cost").textContent = `${(RUNS + 1) * hops} to ${(RUNS + 1) * hops * 4} model calls on your key.`;
     const out = $("#proof-out"); out.hidden = !r; $("#proof-idle").hidden = !!r;
     if (!r) return;
@@ -261,6 +307,23 @@ export class Stackup {
     out.replaceChildren(...kids);
   }
 
+  /** The comparison table. It is on the page before any test runs, so it shows what will be measured. */
+  renderCompare(j, hops) {
+    const c = this.compared?.joint === j.id ? this.compared : null, all = versions(this.original, this.front, j.id), pct = (x) => `${Math.round(x * 100)}%`;
+    const runs = all.filter((v) => !v.sameAs).length * (RUNS + 1) * hops;
+    $("#compare-cost").textContent = `Comparing takes ${runs} to ${runs * 4} model calls.`;
+    $("#compare-rows").replaceChildren(...all.map((v) => {
+      const r = c?.rows.find((x) => x.id === v.id), so = c?.live?.[v.id], cell = (text, cls = "") => make("td", { textContent: text, className: cls });
+      const head = make("th", { scope: "row", textContent: v.label });
+      if (v.sameAs) { const td = cell(`Same as “${all.find((x) => x.id === v.sameAs).label.toLowerCase()}” here`, "same"); td.colSpan = 4; return make("tr", {}, head, td); }
+      if (!r) return make("tr", {}, head, cell(so ? `${so.length} of ${RUNS} done` : "–", "wait"), cell("–", "wait"), cell("–", "wait"), cell("–", "wait"));
+      return make("tr", {}, head, cell(`${r.escaped} of ${r.runs.length}`, r.escaped ? "bad" : "good"), cell(`${pct(r.range[0])} to ${pct(r.range[1])}`), cell(`${r.runs.filter((x) => x.outcome === "caught" || x.outcome === "flagged").length} of ${r.runs.length}`), cell(`${r.reread} of ${r.runs.length}`));
+    }));
+    const done = c && !c.running && !c.error, odd = done && c.rows.filter((r) => !r.sameAs && !r.controlOk).map((r) => r.label.toLowerCase());
+    $("#compare-note").textContent = c?.error || (done ? `Tested on ${c.model}.${odd.length ? ` Read with care: even with the right answer handed over, ${list(odd)} did not pass it on.` : " With the right answer handed over, every version passed it on."}` : "");
+    $("#do-save").hidden = !done;
+  }
+
   say(text) { $("#load-note").textContent = text; $("#load-note").classList.remove("problem"); }
   complain(text) { $("#load-note").textContent = text; $("#load-note").classList.add("problem"); }
 
@@ -269,7 +332,7 @@ export class Stackup {
     const form = $("#load-form");
     const load = async (address, wanted) => {
       this.say("Reading the site’s public files…"); $("#sheet").setAttribute("aria-busy", "true");
-      try { await this.openAddress(address, wanted); this.say(`Done. ${this.title} is shown in the assembly.`); $("#sheet").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (e) { this.complain(e.message); }
+      try { await this.openAddress(address, wanted); if (this.wanted) { this.pick(this.wanted); this.wanted = null; } this.say(`Done. ${this.title} is shown in the assembly.`); $("#sheet").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (e) { this.complain(e.message); }
       $("#sheet").removeAttribute("aria-busy");
     };
     form.addEventListener("submit", (e) => { e.preventDefault(); load(form.address.value); });
@@ -291,7 +354,7 @@ export class Stackup {
     const savePiece = () => {
       const old = this.pieces[this.selected];
       const same = old && old.question === piece.question.value.trim() && old.handed === piece.reply.value && old.right[0] === piece.right.value.trim() && old.wrong[0] === piece.wrong.value.trim();
-      if (!same) { this.pieces = { ...this.pieces, [this.selected]: makePiece({ question: piece.question.value, reply: piece.reply.value, right: piece.right.value, wrong: piece.wrong.value, readings: old && old.right[0] === piece.right.value.trim() ? old.readings : {} }) }; piece.dataset.for = `${this.version}:${this.selected}:${this.pieces[this.selected].wrongText}`; }
+      if (!same) { this.compared = null; this.pieces = { ...this.pieces, [this.selected]: makePiece({ question: piece.question.value, reply: piece.reply.value, right: piece.right.value, wrong: piece.wrong.value, readings: old && old.right[0] === piece.right.value.trim() ? old.readings : {} }) }; piece.dataset.for = `${this.version}:${this.selected}:${this.pieces[this.selected].wrongText}`; }
     };
     piece.addEventListener("submit", (e) => {
       e.preventDefault(); $("#piece-error").textContent = "";
@@ -299,6 +362,18 @@ export class Stackup {
       if (!this.hasKey()) { $("#piece-error").textContent = "Add a model key first. The link below opens the settings."; return; }
       this.runProof();
     });
+    $("#do-compare").addEventListener("click", () => {
+      $("#piece-error").textContent = "";
+      try { savePiece(); } catch (err) { $("#piece-error").textContent = err.message; return; }
+      if (!this.hasKey()) { $("#piece-error").textContent = "Add a model key first. The link below opens the settings."; return; }
+      this.runCompare();
+    });
+    $("#do-save").addEventListener("click", () => {
+      const a = make("a", { href: URL.createObjectURL(new Blob([JSON.stringify({ network: this.title, ...this.compared, live: undefined }, null, 2)], { type: "application/json" })), download: "stackup-test-results.json" });
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    $("#do-all").addEventListener("click", () => { this.fitAll(); $("#do-trace").focus({ preventScroll: true }); });
+    $("#do-link").addEventListener("click", async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(this.link()); b.textContent = "Link copied"; } catch { prompt("Copy this link", this.link()); } });
     $("#do-stop").addEventListener("click", () => this.abort?.abort());
     $("#do-draft").addEventListener("click", async (e) => {
       if (!this.hasKey()) { $("#piece-error").textContent = "Drafting needs a model key. You can also write the question yourself."; return; }
@@ -334,7 +409,7 @@ export class Stackup {
     const ex = SPECIMENS[0], fix = redline(ex.network, inspect(ex.network, ex.front), ex.start), line = (text, add) => make("li", { className: add ? "add" : "", textContent: text });
     const agent = ex.network.tools.find((t) => t.name === fix.agent);
     $("#listing").append(...agent.instructions.trim().split("\n").map((t) => line(nice(t))), line(nice(fix.rule), true), line(`Tools: ${agent.tools.map((t) => nice(t.replace("website_", ""))).join(", ")}`), line(`Tool: ${nice(fix.added.join(", ").replace("website_", ""))}`, true));
-    $(".dots").append(...Array.from({ length: 363 }, (_, i) => make("i", { className: i < 186 ? "could" : "" })));
+    const dots = $(".dots"); dots.append(...Array.from({ length: +dots.dataset.total }, (_, i) => make("i", { className: i < +dots.dataset.could ? "could" : "" })));
     for (const row of document.querySelectorAll("[data-samples]")) {
       const h = entropy(row.dataset.samples.split(","));
       $(".score", row).textContent = h.toFixed(2);

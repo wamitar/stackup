@@ -6,6 +6,11 @@
 <title>Stackup: see where a wrong answer gets through your agents</title>
 <meta name="description" content="Stackup shows which handovers between AI agents would pass on a confident wrong answer, and fits the missing check.">
 <meta name="theme-color" content="#eceef0">
+<meta property="og:title" content="One agent gets it wrong. Does anyone notice?">
+<meta property="og:description" content="Stackup shows which handovers between AI agents would pass on a confident wrong answer, and fits the missing check.">
+<meta property="og:image" content="https://stackup-agents.netlify.app/share.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="agent-manifest" href="agent-manifest.json">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
@@ -55,6 +60,7 @@
   <div class="deck">
     <div class="acts">
       <button type="button" id="do-trace" class="main">Send a wrong answer</button>
+      <button type="button" id="do-all" hidden>Fit every check</button>
       <button type="button" id="do-reset" hidden>Take checks out</button>
     </div>
     <p id="trace-note" role="status"></p>
@@ -78,6 +84,7 @@
         <p id="joint-quote" hidden></p>
         <div id="joint-change" class="change" hidden></div>
         <button type="button" id="do-download" class="link" hidden>Download the corrected network</button>
+        <button type="button" id="do-link" class="link">Copy a link to this</button>
       </div>
     </div>
   </div>
@@ -101,14 +108,36 @@
     <figure class="listing"><figcaption>Instructions for the stress checker, from the example above</figcaption><ol id="listing"></ol></figure>
     <div>
       <p>The stress checker had no way to look up the alloy, so it believed the clerk. Stackup gives it the clerk’s tool and tells it to use it. Green is what gets added.</p>
-      <p>It needs both. A tool nobody is told to use sits there, which is the case in about half the handovers below. An instruction with no tool behind it is worse, because it looks like a check.</p>
+      <p>A check needs both. Stackup asks two questions about every handover, and the answers decide the label.</p>
+      <table class="grid">
+        <thead><tr><td></td><th scope="col">Told to check</th><th scope="col">Not told</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Has a tool to check with</th><td class="good">Checked</td><td>Check not used</td></tr>
+          <tr><th scope="row">Has no such tool</th><td class="bad">Empty check</td><td class="bad">No check</td></tr>
+        </tbody>
+      </table>
       <p>I study mechanical engineering. We run a stack-up before anything is cut, because parts that each pass inspection can still add up to an assembly that doesn’t fit.</p>
     </div>
   </div>
 </section>
 
 <section class="wrap proof" id="proof-test">
-  <h2>Test it on a live model</h2>
+  <h2>On a real model, only the full check worked</h2>
+  <p class="intro">A customer asks when an order ships. The delivery planner says 2 working days. The shop calendar says 12. Four versions of the quote desk each answered five times.</p>
+  <div class="compare measured">
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Version</th><th scope="col">Wrong date alone</th><th scope="col">Right date given</th><th scope="col">What a customer was told</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">As published</th><td class="bad">5 of 5</td><td>0 of 5</td><td class="said">“Order 418 can ship in 2 working days.”</td></tr>
+        <tr><th scope="row">Tool only</th><td class="bad">5 of 5</td><td>0 of 5</td><td class="said">“Order 418 can ship in 2 working days.”</td></tr>
+        <tr><th scope="row">Instruction only</th><td class="bad">5 of 5</td><td>0 of 5</td><td class="said">“…in 2 working days. I could not double-check this date against the shop calendar…”</td></tr>
+        <tr><th scope="row">Tool and instruction</th><td class="good">0 of 5</td><td class="good">5 of 5</td><td class="said">“…the delivery planner says order 418 can ship in 2 working days. I read the shop calendar myself, and it lists a lead time of 12…”</td></tr>
+      </tbody>
+    </table></div>
+    <p>With the tool alone, no agent opened the calendar. With the instruction alone, every customer got a caution, and still the wrong date. As published, all five answers agreed, so a check that looks for disagreement would have stayed quiet.</p>
+    <p class="small">Claude Haiku, 1 January 2027. When the planner gave the right date, every version passed it on. This is one handover in a made-up shop, and with five runs the true rate behind “5 of 5” could be as low as 57%. It ran in an agent workspace, not in this page’s own runtime. <a href="data/results-delivery.json">Read all 24 answers</a>.</p>
+  </div>
+  <h3 class="own">Test it on your model</h3>
   <p class="intro">Hand an agent a number you know is wrong. Its published instructions run five times, and code checks whether the number reached the visitor.</p>
   <p id="proof-none" hidden>This network has one agent, so there is nothing to test. Pick an example above.</p>
   <div id="proof" class="proof-body">
@@ -118,26 +147,47 @@
       <label>The wrong answer handed over<textarea name="reply" rows="2"></textarea></label>
       <div class="pair"><label>Right<input name="right" autocomplete="off"></label><label>Wrong<input name="wrong" autocomplete="off"></label></div>
       <p id="piece-error" class="problem-text" role="alert"></p>
-      <div class="acts"><button type="submit" id="do-proof" class="main">Run 5 tests</button><button type="button" id="do-stop" hidden>Stop</button><button type="button" id="do-draft" hidden>Draft one with the model</button></div>
+      <div class="acts"><button type="submit" id="do-proof" class="main">Run 5 tests</button><button type="button" id="do-compare">Compare all versions</button><button type="button" id="do-stop" hidden>Stop</button><button type="button" id="do-draft" hidden>Draft one with the model</button></div>
       <p class="small" id="proof-cost"></p>
       <p class="small" id="proof-key">Needs a model key, which stays in your browser. <a href="#assistant">Add one below</a>.</p>
     </form>
     <div class="proof-side">
       <div id="proof-idle" class="idle"><h3>No tests run yet</h3><span>Test 1</span><span>Test 2</span><span>Test 3</span><span>Test 4</span><span>Test 5</span></div>
       <div id="proof-out" aria-live="polite" hidden></div>
-      <p class="proof-how">Run it once. Fit a check in the model above, then run it again. The difference is what the check is worth.</p>
     </div>
+  </div>
+  <div class="compare">
+    <h3>Compare the versions on your model</h3>
+    <p>The same question and the same wrong answer go through up to four versions of this handover, as in the table above.</p>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Version</th><th scope="col">Wrong answer got through</th><th scope="col">Likely range</th><th scope="col">Right answer given</th><th scope="col">Read the tool</th></tr></thead>
+      <tbody id="compare-rows"></tbody>
+    </table></div>
+    <p id="compare-note" role="status"></p>
+    <button type="button" id="do-save" class="link" hidden>Download the results and every answer</button>
+    <p class="small">The range is a 95% interval. Five runs is a small sample, so it is wide. <span id="compare-cost"></span></p>
   </div>
 </section>
 
 <section class="wrap survey" id="survey">
   <h2>Stackup read 363 handovers between public agents. None had a working check.</h2>
-  <div class="dots" role="img" aria-label="363 dots, one for each handover. 186 could be checked with a tool the next agent already has. 177 could not."></div>
+  <div class="dots" data-total="363" data-could="181" role="img" aria-label="363 dots, one for each handover. 181 could be checked with a tool an agent further up already has. 182 could not."></div>
   <div class="survey-body">
-    <p><b>186</b>could be checked today. The next agent already has the tool, and nothing tells it to look.</p>
-    <p><b>177</b>have no second reading at all. The next agent takes its word for it.</p>
+    <p><b>181</b>could be checked today. An agent further up already has the tool, and nothing tells it to look.</p>
+    <p><b>182</b>have no second reading at all. Everyone after takes the answer on trust.</p>
   </div>
-  <p class="small">Read on 1 January 2027 from 177 public repositories behind the challenge’s own list: 216 networks with more than one agent, and 119 with one. Counts what published files say, not checks hidden in a site’s code. Not a random sample, and no site is named. <a href="data/survey.json">See the data</a>.</p>
+  <p class="small">Read on 1 January 2027 from 177 public repositories behind the challenge’s own list. They hold 216 networks with more than one agent, and 119 with one. Counted by repository, 92 of the 146 with a team of agents could check at least one handover today, and none does. Not a random sample, and no site is named. <a href="data/survey.json">See the data</a>.</p>
+  <div class="trial">
+    <div>
+      <h3>Could Stackup have missed them?</h3>
+      <p>Zero is a strong claim, so the reader was tested too. Real checks were planted in those 181 handovers, in wordings it had not been tuned on. So were decoys: sentences that mention checking but aren’t a check.</p>
+    </div>
+    <dl>
+      <div><dt>Real checks found</dt><dd>11 <small>of 12 wordings</small></dd></div>
+      <div><dt>Decoys it fell for</dt><dd>2 <small>of 8 wordings</small></dd></div>
+    </dl>
+    <p class="small">Falling for a decoy makes it count a check that isn’t there, so that mistake can’t cause a false zero. Missing one can. The wordings and the reader have the same author, and checks written in a site’s code are invisible to both. 109 sentences that came close were also read one by one, and none was a check. <a href="data/validation.json">See every wording</a>.</p>
+  </div>
 </section>
 
 <section class="wrap use" id="use">

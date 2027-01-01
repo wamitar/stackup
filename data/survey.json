@@ -8,9 +8,9 @@
     "total": 363,
     "held": 0,
     "labelled": 0,
-    "loose": 186,
-    "paper": 1,
-    "open": 176,
+    "loose": 181,
+    "paper": 0,
+    "open": 182,
     "ungrounded": 118
   },
   "peer_joints": {
@@ -18,11 +18,14 @@
     "held": 0,
     "labelled": 0,
     "loose": 0,
-    "paper": 1,
-    "open": 273
+    "paper": 2,
+    "open": 272
   },
-  "networks_all_held": 0,
-  "networks_none_held": 216,
+  "multi_agent_repositories": {
+    "total": 146,
+    "could_check_at_least_one": 92,
+    "check_at_least_one": 0
+  },
   "skipped": {
     "official": 2,
     "duplicate": 17,
