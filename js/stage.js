@@ -5,7 +5,7 @@ import * as T from "./vendor/three.js";
 import { layout } from "./drawing.js";
 import { VERDICTS } from "./stackup.js";
 
-const LOOK = { metal: 0x33373d, dark: 0x8d939b, clean: 0x9fb4c4, wrong: 0xff2a12, check: 0x0b6b57, pipe: 0.2, high: 1.05 };
+const LOOK = { metal: 0x1f2226, dark: 0x8d939b, clean: 0x9fb4c4, wrong: 0xff2a12, check: 0x0b6b57, pipe: 0.2, high: 1.05 };
 const S = 1 / 52;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -14,7 +14,7 @@ export const canRender3D = () => { try { const c = document.createElement("canva
 
 export class Stage {
   constructor(host, onPick) {
-    this.host = host; this.onPick = onPick; this.jobs = new Set(); this.before = new Map(); this.view = { x: 0, y: 0, zoom: 1, turn: 0 };
+    this.host = host; this.onPick = onPick; this.jobs = new Set(); this.before = new Map(); this.view = { x: 0, y: 0, zoom: 1 };
     const r = (this.gl = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" }));
     r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1.02;
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
@@ -28,10 +28,10 @@ export class Stage {
     const sun = (this.sun = new T.DirectionalLight(0xffffff, 2.3));
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 7; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
     this.scene.add(sun, sun.target);
-    this.camera = new T.PerspectiveCamera(24, 1, 0.5, 400);
+    this.camera = new T.PerspectiveCamera(5, 1, 5, 1500);
     this.glow = new T.PointLight(LOOK.wrong, 0, 7, 1.6); this.scene.add(this.glow);
     this.mats = {
-      metal: new T.MeshPhysicalMaterial({ color: LOOK.metal, metalness: 0.7, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35 }),
+      metal: new T.MeshPhysicalMaterial({ color: LOOK.metal, metalness: 0.15, roughness: 0.62, clearcoat: 0.12, clearcoatRoughness: 0.6, envMapIntensity: 0.55 }),
       dark: new T.MeshStandardMaterial({ color: LOOK.dark, metalness: 0.95, roughness: 0.28 }),
       ghost: new T.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.25, transparent: true, opacity: 0.45 }),
       glass: new T.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.13, clearcoat: 1, envMapIntensity: 1.5, depthWrite: false }),
@@ -43,12 +43,12 @@ export class Stage {
     };
     new ResizeObserver(() => { if (!this.report) return; if (this.isTall() !== this.tall) this.render(this.report, this.selected, this.piece); else { this.size(); this.draw(); } }).observe(host);
     Promise.all([document.fonts?.load('600 20px "Archivo"'), document.fonts?.load('600 20px "Instrument Sans"')]).then(() => this.report && !this.jobs.size && this.render(this.report, this.selected, this.piece));
-    host.tabIndex = 0; host.setAttribute("role", "group"); host.setAttribute("aria-label", "3D assembly. Arrow keys move the view, plus and minus zoom, 0 resets it.");
+    host.tabIndex = 0; host.setAttribute("role", "group"); host.setAttribute("aria-label", "3D assembly. Plus and minus zoom, arrow keys move the view when zoomed in, 0 resets it.");
     r.domElement.addEventListener("webglcontextrestored", () => this.report && this.render(this.report, this.selected, this.piece));
     this.bindView();
   }
 
-  isTall() { return this.host.clientWidth < 720; }
+  isTall() { return this.host.clientWidth < 960; }
   still() { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
 
   render(report, selected, piece) {
@@ -65,7 +65,7 @@ export class Stage {
     const cu = L.length / 2, cv = L.breadth / 2;
     this.at = (u, v, y = 0) => (this.tall ? new T.Vector3((v - cv) * S, y, (u - cu) * S) : new T.Vector3((u - cu) * S, y, (v - cv) * S));
     this.parts = new Map(); this.pipes = new Map(); this.pins.replaceChildren();
-    for (const p of L.parts.values()) this.parts.set(p.id, this.housing(p, p === L.front));
+    for (const p of L.parts.values()) this.parts.set(p.id, this.housing(p));
     for (const p of L.parts.values()) for (const k of p.kids) this.pipe(k, p, same);
     const f = L.front, out = this.line(this.at(f.u1 - 2, f.v, 0.52), this.at(f.u1 + (this.tall ? 40 : 74), f.v, 0.52));
     this.outlet = out;
@@ -78,14 +78,14 @@ export class Stage {
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; w.add(floor);
     const reach = Math.max(box.x, box.z) + 3, sc = this.sun.shadow.camera;
     Object.assign(sc, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 90 }); sc.updateProjectionMatrix();
-    this.sun.position.set(-9, 24, -10); this.sun.target.position.set(1, 0, 0);
-    if (!same) this.look({ x: 0, y: 0, zoom: 1, turn: 0 });
+    this.sun.position.set(-6, 26, -8); this.sun.target.position.set(1, 0, 0);
+    if (!same) this.look({ x: 0, y: 0, zoom: 1 });
     if (this.follower) this.follower.classList.toggle("glide", !!(same && newPick) && !this.still());
     this.size(); this.draw();
   }
 
   /** One agent: a housing with its name machined into the lid, a sight glass and gauges. */
-  housing(p, front) {
+  housing(p) {
     const a = this.at(p.u0, p.v0), b = this.at(p.u1, p.v1), c = a.clone().add(b).multiplyScalar(0.5);
     const w = Math.abs(b.x - a.x), d = Math.abs(b.z - a.z), h = LOOK.high, g = new T.Group();
     g.position.set(c.x, 0, c.z); this.world.add(g);
@@ -100,8 +100,8 @@ export class Stage {
     const name = p.name.replace(/_/g, " "), room = cv.width - left * 1.6;
     const size = Math.min(fs, (fs * room) / x.measureText(name).width); x.font = `600 ${Math.max(size, fs * 0.66)}px "Archivo", "Instrument Sans", sans-serif`;
     const y0 = hasTools ? 0.4 * px : cv.height * 0.38; x.fillText(clip(name, 34), left, y0);
-    x.font = `500 ${fs * 0.72}px "Archivo", "Instrument Sans", sans-serif`; x.fillStyle = p.peer ? "#4b5159" : "#b4bac2";
-    p.lines.forEach((t, i) => x.fillText(clip(t.replace(/_/g, " "), Math.floor(room / (fs * 0.37))), left, y0 + (0.37 + i * 0.3) * px));
+    x.font = `500 ${fs * 0.72}px "Archivo", "Instrument Sans", sans-serif`; x.fillStyle = p.peer ? "#4b5159" : "#c6cbd2";
+    p.lines.forEach((t, i) => x.fillText(clip(t.replace(/_/g, " "), Math.floor((room - 0.4 * px) / (fs * 0.37))), left, y0 + (0.37 + i * 0.3) * px));
     const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 16;
     const lid = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })); lid.userData.own = true;
     lid.rotation.x = -Math.PI / 2; lid.position.y = top + 0.004; g.add(lid);
@@ -109,17 +109,12 @@ export class Stage {
     const len = w - 0.6, zg = d / 2 - 0.24;
     const well = new T.Mesh(new T.RoundedBoxGeometry(len, 0.1, 0.17, 3, 0.05), this.mats.well); well.position.set(0, top - 0.03, zg); g.add(well);
     const fill = new T.Mesh(new T.RoundedBoxGeometry(len - 0.05, 0.1, 0.12, 3, 0.05), this.mats.wrong); fill.position.set(0, top - 0.012, zg); fill.visible = false; g.add(fill);
-    // One gauge for each tool: an agent with no gauge cannot read anything for itself.
-    const n = Math.min(p.lines.length, 3);
-    for (let i = 0; i < n; i++) {
-      const gz = -d / 2 + 0.12, gx = w / 2 - 0.42 - i * 0.62, dial = new T.Group();
-      const ring = new T.Mesh(new T.CylinderGeometry(0.27, 0.27, 0.18, 48), this.mats.well), face = new T.Mesh(new T.CircleGeometry(0.215, 40), this.mats.face), hand = new T.Mesh(new T.BoxGeometry(0.032, 0.18, 0.012), this.mats.wrong);
-      const stem = new T.Mesh(new T.CylinderGeometry(0.07, 0.09, 0.3, 20), this.mats.dark); stem.position.y = -0.3;
-      ring.rotation.x = Math.PI / 2; face.position.z = 0.092; hand.geometry.translate(0, 0.07, 0); hand.position.z = 0.1; hand.rotation.z = 0.9 - i * 0.7; hand.material = this.mats.well;
-      dial.add(ring, face, hand); const tilt = new T.Group(); tilt.add(dial); dial.rotation.x = -0.62; tilt.add(stem);
-      tilt.position.set(gx, top + 0.42, gz); tilt.traverse((o) => { o.castShadow = true; }); g.add(tilt);
-    }
-    if (front) { const band = new T.Mesh(new T.RoundedBoxGeometry(w + 0.03, 0.09, d + 0.03, 3, 0.04), this.mats.dark); band.position.y = 0.34; g.add(band); }
+    // One gauge at the end of each tool's line: an agent with no gauge cannot read anything for itself.
+    p.lines.forEach((_, i) => {
+      const dial = new T.Group(), ring = new T.Mesh(new T.CylinderGeometry(0.135, 0.145, 0.1, 40), this.mats.dark), face = new T.Mesh(new T.CircleGeometry(0.108, 36), this.mats.face), hand = new T.Mesh(new T.BoxGeometry(0.022, 0.1, 0.01), this.mats.well);
+      face.rotation.x = -Math.PI / 2; face.position.y = 0.052; hand.geometry.translate(0, 0.035, 0); hand.rotation.set(-Math.PI / 2, 0, 0.9 - i * 0.8); hand.position.y = 0.058;
+      dial.add(ring, face, hand); dial.position.set(w / 2 - 0.36, top + 0.05, -d / 2 + (y0 / px) + 0.37 + i * 0.3); dial.traverse((o) => { o.castShadow = true; }); g.add(dial);
+    });
     return { p, g, fill, len: len - 0.05, c, w, d };
   }
 
@@ -141,57 +136,75 @@ export class Stage {
   pipe(k, parent, same) {
     const c = k.part, j = k.joint, run = this.line(this.at(c.u1 - 1, c.v, 0.52), this.at(parent.u0 + 1, k.v, 0.52));
     const t = 0.4, v = j.verdict, spot = run.curve.getPointAt(t);
+    const isCheck = (x) => x === "held", was = isCheck(this.before.get(j.id)), on = isCheck(v), moves = same && was !== on && !this.still();
     if (v !== "open") {
-      const g = new T.Group(), on = v === "held" || v === "labelled";
-      const body = this.along(new T.Mesh(new T.CylinderGeometry(0.34, 0.34, 0.62, 40), on ? this.mats.check : this.mats.ghost), run.curve, t); body.position.set(0, 0, 0);
-      g.add(body);
-      for (const s of [-1, 1]) { const ring = new T.Mesh(new T.CylinderGeometry(0.4, 0.4, 0.1, 40), on ? this.mats.dark : this.mats.ghost); ring.quaternion.copy(body.quaternion); ring.position.copy(run.curve.getTangentAt(t)).multiplyScalar(0.33 * s); g.add(ring); }
-      if (on) {
-        const stem = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.45, 16), this.mats.dark); stem.position.y = 0.5;
-        const wheel = new T.Mesh(new T.TorusGeometry(0.28, 0.05, 14, 44), this.mats.check); wheel.rotation.x = Math.PI / 2; const spin = new T.Group(); spin.position.y = 0.72; spin.add(wheel);
-        for (const a of [0, Math.PI / 2]) { const bar = new T.Mesh(new T.BoxGeometry(0.54, 0.05, 0.05), this.mats.check); bar.rotation.y = a; spin.add(bar); }
-        g.add(stem, spin);
-        g.position.copy(spot);
-        if (same && !["held", "labelled"].includes(this.before.get(j.id)) && !this.still()) {
-          this.animate(900, (q) => { const e = 1 - (1 - q) ** 4; g.position.y = spot.y + (1 - e) * 3.4; spin.rotation.y = -(1 - e) * 9; });
-        }
-      }
-      g.position.copy(spot); g.traverse((o) => { o.castShadow = on; }); this.world.add(g);
+      const { g, spin } = this.valve(run, t, on ? this.mats.check : this.mats.ghost, on ? this.mats.dark : this.mats.ghost, on);
+      if (on && moves) this.animate(900, (q) => { const e = 1 - (1 - q) ** 4; g.position.y = spot.y + (1 - e) * 3.4; g.scale.setScalar(1 + (1 - e) * 0.9); spin.rotation.y = -(1 - e) * 9; }, null, true);
     }
-    const pin = this.pin(spot.clone().setY(v === "held" || v === "labelled" ? 1.62 : 1.05), `joint ${v}`, "button");
+    const pin = this.pin(spot.clone().add(this.tall ? new T.Vector3(0.5, 0, 0) : new T.Vector3(0, 0, -0.46)), `joint ${v}`, "button");
     pin.append(Object.assign(document.createElement("span"), { textContent: VERDICTS[v].label })); pin.title = `${j.childLabel} to ${j.parent}`.replace(/_/g, " "); pin.type = "button"; pin.dataset.joint = j.id;
     pin.setAttribute("aria-pressed", String(j.id === this.selected)); pin.setAttribute("aria-label", `${j.childLabel} to ${j.parent}: ${VERDICTS[v].label}`);
     pin.addEventListener("click", () => { this.onPick(j.id); this.host.querySelector(`[data-joint="${j.id}"]`)?.focus({ preventScroll: true }); });
+    if (was && !on && moves) this.liftOff(run, t, spot, pin);
     this.pipes.set(j.id, { ...run, stop: t, j });
+  }
+
+  /** The valve that stands for a check. A working one also gets a stem and a handwheel. */
+  valve(run, t, main, trim, wheeled) {
+    const g = new T.Group(), spin = new T.Group(), dir = run.curve.getTangentAt(t);
+    const body = this.along(new T.Mesh(new T.CylinderGeometry(0.34, 0.34, 0.62, 40), main), run.curve, t); body.position.set(0, 0, 0); g.add(body);
+    for (const s of [-1, 1]) { const ring = new T.Mesh(new T.CylinderGeometry(0.4, 0.4, 0.1, 40), trim); ring.quaternion.copy(body.quaternion); ring.position.copy(dir).multiplyScalar(0.33 * s); g.add(ring); }
+    if (wheeled) {
+      const stem = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.45, 16), trim); stem.position.y = 0.5;
+      const wheel = new T.Mesh(new T.TorusGeometry(0.28, 0.05, 14, 44), main); wheel.rotation.x = Math.PI / 2; spin.position.y = 0.72; spin.add(wheel);
+      for (const a of [0, Math.PI / 2]) { const bar = new T.Mesh(new T.BoxGeometry(0.54, 0.05, 0.05), main); bar.rotation.y = a; spin.add(bar); }
+      g.add(stem, spin);
+    }
+    g.position.copy(run.curve.getPointAt(t)); g.traverse((o) => { o.castShadow = wheeled; }); this.world.add(g);
+    return { g, spin };
+  }
+
+  /** A check that has been removed unscrews, rises off the pipe and fades away. */
+  liftOff(run, t, spot, pin) {
+    const mats = [this.mats.check, this.mats.dark].map((m) => { const c = m.clone(); c.transparent = true; return c; });
+    const { g, spin } = this.valve(run, t, ...mats, true), stage = this.host.parentElement;
+    // The label and the button wait, so they do not cover the check as it leaves.
+    const show = (yes) => { pin.classList.toggle("waiting", !yes); stage.classList.toggle("lifting", !yes); };
+    show(false);
+    g.traverse((o) => { o.castShadow = false; o.userData.own = !!o.isMesh; o.renderOrder = 4; });
+    this.animate(1100, (q) => {
+      const e = q * q * (3 - 2 * q); g.position.y = spot.y + 2.6 * e; g.scale.setScalar(1 + e * 0.8); spin.rotation.y = q * 9;
+      for (const m of mats) m.opacity = 1 - ease(Math.max((q - 0.2) / 0.8, 0));
+      if (q > 0.7) show(true);
+    }, () => { g.visible = false; show(true); }, true);
   }
 
   pin(point, cls, tag = "div") { const e = document.createElement(tag); e.className = `pin ${cls}`; e.point = point; this.pins.append(e); return e; }
 
-  setRead(wrong) {
+  setRead(wrong, warned = false) {
     // Reserve room for the longer of the two answers, so neither is ever cut off.
-    const show = (bad) => this.writeRead(bad);
+    this.warned = warned; const show = (bad) => this.writeRead(bad);
     let wide = 0; for (const bad of [true, false]) { show(bad); wide = Math.max(wide, this.read.offsetWidth); }
     show(wrong); this.read.w = wide; this.read.h = this.read.offsetHeight;
   }
 
   writeRead(wrong) {
     const p = this.piece, text = p ? (wrong ? p.shownWrong || p.wrongText : p.shownRight || p.rightText) : wrong ? "Wrong answer" : "Answer";
-    this.read.className = `pin readout${wrong ? " bad" : ""}`; this.read.replaceChildren(Object.assign(document.createElement("span"), { textContent: "The visitor is told" }), Object.assign(document.createElement("b"), { textContent: text }));
+    this.read.className = `pin readout${wrong ? " bad" : ""}`; this.read.replaceChildren(Object.assign(document.createElement("span"), { textContent: wrong && this.warned ? "Told, but marked “not checked”" : "The visitor is told" }), Object.assign(document.createElement("b"), { textContent: text }));
   }
 
   /** Fit the whole assembly, its labels and the answer inside the stage, whatever its size. */
   size() {
     const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return;
     this.gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); this.gl.setSize(w, h, false);
-    for (const e of this.pins.children) if (e === this.read) { const bad = e.classList.contains("bad"); this.setRead(bad); } else { e.w = e.offsetWidth; e.h = e.offsetHeight; }
+    for (const e of this.pins.children) if (e === this.read) { const bad = e.classList.contains("bad"); this.setRead(bad, this.warned); } else { e.w = e.offsetWidth; e.h = e.offsetHeight; }
     const cam = this.camera, b = this.box, v = this.view;
     cam.aspect = w / h; cam.updateProjectionMatrix();
-    const yaw = (this.tall ? 0 : -0.16) + v.turn, pitch = this.tall ? 1.02 : 0.86;
-    const dir = new T.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    const dir = new T.Vector3(0, 1, 0); cam.up.set(0, 0, -1); // looking straight down
     const pts = [];
     for (const p of this.parts.values()) for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [0, 1.85]) pts.push(new T.Vector3(p.c.x + (x * p.w) / 2, y, p.c.z + (z * p.d) / 2));
     const target = new T.Vector3(b.cx, 0.4, b.cz), pad = Math.min(24, w * 0.04), px = new T.Vector3(), py = new T.Vector3();
-    let dist = 30;
+    let dist = 140; const foot = this.tall ? 46 : 0; // room for the zoom buttons on narrow screens
     const aim = () => { cam.position.copy(target).addScaledVector(dir, dist); cam.lookAt(target); cam.updateMatrixWorld(); px.setFromMatrixColumn(cam.matrixWorld, 0); py.setFromMatrixColumn(cam.matrixWorld, 1); };
     for (let i = 0; i < 40; i++) {
       aim();
@@ -200,9 +213,9 @@ export class Stage {
       for (const p of pts) { const q = this.toPx(p, w, h); grow(q.x, q.y); }
       for (const e of this.pins.children) { const q = this.pinBox(e, w, h); grow(q.x, q.y, q.x + e.w, q.y + e.h); }
       const unit = (2 * Math.tan((cam.fov * Math.PI) / 360) * dist) / h;
-      target.addScaledVector(px, ((l + r) / 2 - w / 2) * unit).addScaledVector(py, -((t + u) / 2 - h / 2) * unit);
-      const fit = Math.max((r - l) / (w - pad * 2), (u - t) / (h - pad * 2));
-      dist = Math.max(dist * (0.45 + 0.55 * fit), this.tall ? 13 : 15);
+      target.addScaledVector(px, ((l + r) / 2 - w / 2) * unit).addScaledVector(py, -((t + u) / 2 - (h - foot) / 2) * unit);
+      const fit = Math.max((r - l) / (w - pad * 2), (u - t) / (h - foot - pad * 2));
+      dist = Math.max(dist * (0.45 + 0.55 * fit), this.tall ? 63 : 73);
     }
     const unit = (2 * Math.tan((cam.fov * Math.PI) / 360) * dist) / h;
     dist /= v.zoom;
@@ -212,17 +225,22 @@ export class Stage {
   }
 
   toPx(p, w, h) { const q = p.clone().project(this.camera); return { x: ((q.x + 1) / 2) * w, y: ((1 - q.y) / 2) * h }; }
-  pinBox(e, w, h) { const q = this.toPx(e.point, w, h); return { x: q.x - (e.classList.contains("readout") && !this.tall ? 0 : e.w / 2), y: q.y - e.h / 2 }; }
+  pinBox(e, w, h) {
+    const q = this.toPx(e.point, w, h), joint = !!e.dataset.joint;
+    if (this.tall) return { x: joint ? q.x : q.x - e.w / 2, y: q.y - e.h / 2 };
+    return { x: joint ? q.x - e.w / 2 : q.x, y: joint ? q.y - e.h : q.y - e.h / 2 };
+  }
 
   // ---------- moving the view ----------
 
-  /** Change the view. Limits keep the assembly within reach, so it cannot be lost. */
+  /** Change the view. It only moves when zoomed in, and never past the edge of the assembly. */
   look(change) {
-    const v = this.view; Object.assign(v, change);
-    v.zoom = Math.min(Math.max(v.zoom, 1), 4); v.turn = Math.min(Math.max(v.turn, -0.5), 0.6);
-    const room = 0.3 + (v.zoom - 1) * 0.55;
-    v.x = Math.min(Math.max(v.x, -room), room); v.y = Math.min(Math.max(v.y, -room), room);
-    this.onView?.(v.zoom > 1 || v.x || v.y || v.turn);
+    const v = this.view, was = v.zoom; Object.assign(v, change);
+    v.zoom = Math.min(Math.max(v.zoom, 1), 4);
+    const room = (v.zoom - 1) / 2, hold = (n) => Math.min(Math.max((n * v.zoom) / was, -room), room);
+    v.x = hold(v.x); v.y = hold(v.y);
+    this.host.classList.toggle("zoomed", v.zoom > 1);
+    this.onView?.(v.zoom > 1);
     if (this.report) { this.size(); this.draw(); }
   }
 
@@ -233,7 +251,7 @@ export class Stage {
       const was = down.get(e.pointerId); if (!was) return;
       const dx = e.clientX - was.x, dy = e.clientY - was.y;
       if (!moved && Math.hypot(dx, dy) < 5) return;
-      if (!moved) { moved = true; try { h.setPointerCapture(e.pointerId); } catch { /* the pointer has gone */ } h.classList.add("moving"); }
+      if (!moved) { moved = true; try { h.setPointerCapture(e.pointerId); } catch { /* the pointer has gone */ } if (this.view.zoom > 1) h.classList.add("moving"); }
       down.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const share = 1 / down.size, v = this.view, next = { x: v.x + (dx / h.clientWidth) * share, y: v.y + (dy / h.clientHeight) * share };
       if (down.size === 2) { const [a, b] = [...down.values()], gap = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) next.zoom = (v.zoom * gap) / pinch; pinch = gap; }
@@ -246,7 +264,7 @@ export class Stage {
     h.addEventListener("wheel", (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); this.look({ zoom: this.view.zoom * Math.exp(-e.deltaY * 0.006) }); }, { passive: false });
     h.addEventListener("keydown", (e) => {
       if (e.target !== h) return;
-      const v = this.view, k = { ArrowLeft: { x: v.x + 0.06 }, ArrowRight: { x: v.x - 0.06 }, ArrowUp: { y: v.y + 0.06 }, ArrowDown: { y: v.y - 0.06 }, "+": { zoom: v.zoom * 1.25 }, "=": { zoom: v.zoom * 1.25 }, "-": { zoom: v.zoom / 1.25 }, 0: { x: 0, y: 0, zoom: 1, turn: 0 } }[e.key];
+      const v = this.view, k = { ArrowLeft: { x: v.x + 0.1 }, ArrowRight: { x: v.x - 0.1 }, ArrowUp: { y: v.y + 0.1 }, ArrowDown: { y: v.y - 0.1 }, "+": { zoom: v.zoom * 1.25 }, "=": { zoom: v.zoom * 1.25 }, "-": { zoom: v.zoom / 1.25 }, 0: { x: 0, y: 0, zoom: 1 } }[e.key];
       if (k) { e.preventDefault(); this.look(k); }
     });
   }
@@ -263,7 +281,7 @@ export class Stage {
     const w = this.host.clientWidth, h = this.host.clientHeight, at = this.pinBox(pin, w, h), fw = el.offsetWidth, fh = el.offsetHeight, g = 8;
     if (!fw) { this.beside = null; return; }
     const others = [...this.pins.children].filter((e) => e !== pin).map((e) => ({ ...this.pinBox(e, w, h), w: e.w, h: e.h }));
-    const name = [...this.parts.values()].map((p) => { const q = this.toPx(new T.Vector3(p.c.x, 1.1, p.c.z), w, h); return { x: q.x - 70, y: q.y - 26, w: 140, h: 52 }; });
+    const name = [...this.parts.values()].map((p) => { const a = this.toPx(new T.Vector3(p.c.x - p.w / 2, 1.1, p.c.z - p.d / 2), w, h), b = this.toPx(new T.Vector3(p.c.x + p.w / 2, 1.1, p.c.z + p.d / 2), w, h); return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }; });
     const over = (x, y, r) => Math.max(0, Math.min(x + fw, r.x + r.w) - Math.max(x, r.x)) * Math.max(0, Math.min(y + fh, r.y + r.h) - Math.max(y, r.y));
     const mid = (pin.w - fw) / 2, sides = [[mid, -fh - g], [mid, pin.h + g], [pin.w + g, (pin.h - fh) / 2], [-fw - g, (pin.h - fh) / 2], [0, -fh - g], [pin.w - fw, -fh - g], [0, pin.h + g]];
     let best, low = 1e12;
@@ -280,18 +298,17 @@ export class Stage {
     const w = this.host.clientWidth, h = this.host.clientHeight;
     for (const e of this.pins.children) {
       const q = this.pinBox(e, w, h);
-      // The answer stays readable at the edge even when the view is moved.
-      if (e.classList.contains("readout")) { q.x = Math.min(Math.max(q.x, 8), w - e.w - 8); q.y = Math.min(Math.max(q.y, 8), h - e.h - 8); }
       e.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`;
       if (e.dataset.joint === this.selected && this.follower && this.beside) {
         const x = Math.min(Math.max(q.x + this.beside[0], 6), w - this.follower.offsetWidth - 6), y = Math.min(Math.max(q.y + this.beside[1], 6), h - this.follower.offsetHeight - 6);
+        this.follower.style.visibility = q.x + e.w < 0 || q.x > w || q.y + e.h < 0 || q.y > h ? "hidden" : "";
         this.follower.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       }
     }
   }
 
-  animate(ms, step, after) {
-    const job = { start: 0, ms, step, after }; this.jobs.add(job);
+  animate(ms, step, after, settle = false) {
+    const job = { start: 0, ms, step, after, settle }; this.jobs.add(job);
     if (this.ticking) return; this.ticking = true;
     const tick = (now) => {
       for (const j of [...this.jobs]) { j.start ||= now; const q = Math.min((now - j.start) / j.ms, 1); j.step(q); if (q === 1) { this.jobs.delete(j); j.after?.(); } }
@@ -301,6 +318,8 @@ export class Stage {
   }
 
   stop() {
+    // A check that is still arriving or leaving goes straight to its end, never left in mid-air.
+    for (const j of this.jobs) if (j.settle) { j.step(1); j.after?.(); }
     this.jobs.clear();
     for (const p of this.parts?.values() || []) p.fill.visible = false;
     for (const r of [...(this.pipes?.values() || []), ...(this.outlet ? [this.outlet] : [])]) r.wrong.visible = false;
@@ -327,7 +346,7 @@ export class Stage {
       if (name === caughtAt) { if (run) steps.push(flow(run, i === 0 ? run.stop : 1)); stopped = true; return; }
       if (run) steps.push(flow(run)); steps.push(fill(this.parts.get(name)));
     });
-    if (!stopped) steps.push({ ...flow(this.outlet), after: () => this.setRead(true) });
+    if (!stopped) steps.push({ ...flow(this.outlet), after: () => { this.setRead(true, joint.verdict === "labelled"); if (joint.verdict === "labelled") this.size(); } });
     const fade = () => { if (this.still()) { this.glow.intensity = 0; this.draw(); } else this.animate(700, (q) => { this.glow.intensity = 9 * (1 - q); }); };
     if (this.still()) { for (const s of steps) { s.step(1); s.after?.(); } fade(); return; }
     const next = () => { const s = steps.shift(); if (!s) return fade(); this.animate(s.ms, s.step, () => { s.after?.(); next(); }); };

@@ -21,7 +21,7 @@ For each joint, where agent A hands its answer to agent B:
 1. Does an agent that the answer must pass have a tool that A, or an agent below A, also used?
 2. Do that agent's instructions tell it to check A's answer?
 
-Both: checked. First only: check not used. Second only: empty check. Neither: no check. If the answer says "not checked", the joint is labelled.
+Both: checked. First only: check not used. Second only: empty check. Neither: no check. If the answer says "not checked", the joint gets a warning only.
 
 The proof test hands an agent a known wrong figure and runs the published instructions on a real model, five times, plus one control run. Code looks for the figures in the final answer.
 

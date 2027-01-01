@@ -95,7 +95,7 @@ export class Stackup {
     const caughtAt = j.verdict === "held" ? j.checker : null;
     this.drawing.trace(j, path, piece, caughtAt);
     const text = caughtAt ? `${caughtAt} can re-read this with ${list(j.shared)} and is told to, so the wrong answer stops here.`
-      : j.verdict === "labelled" ? `The wrong answer still travels, but ${j.parent} is told to mark it as not checked.`
+      : j.verdict === "labelled" ? `There is no tool to check this with, so the wrong answer still gets through. The most that can be added is a warning from the ${j.parent}.`
         : `${piece?.effect || "Nothing on the way is told to check it, so it can reach the visitor."}`;
     $("#trace-note").textContent = nice(text).replace(/^./, (c) => c.toUpperCase());
     return { ok: true, joint: j.id, passes: path, stopped_at: caughtAt, explanation: text, basis: "Worst case read from the network’s structure. No model ran." };
@@ -188,12 +188,14 @@ export class Stackup {
     $("#sheet-title").textContent = this.title;
     $("#sheet-about").textContent = this.about; $("#sheet-about").hidden = !this.about;
     $("#sheet-source").textContent = this.source === "specimen" ? "" : `Read from ${this.source}`;
-    $("#sheet-count").textContent = s.joints ? `${plural(s.agents, "agent")}. ${s.held + s.labelled} of ${plural(s.joints, "handover")} checked.` : "One agent, so nothing is handed over.";
+    $("#sheet-count").textContent = s.joints ? `${plural(s.agents, "agent")}. ${s.held} of ${plural(s.joints, "handover")} checked${s.labelled ? `, ${s.labelled} with a warning` : ""}.` : "One agent, so nothing is handed over.";
     $("#sheet-notes").textContent = report.notes.join(" ");
     for (const b of document.querySelectorAll("[data-specimen]")) b.setAttribute("aria-pressed", String(b.dataset.specimen === this.specimen));
     const pickNet = $("#others"); pickNet.hidden = !(this.others?.length > 1);
     $("#others-select").replaceChildren(...(this.others || []).map((n) => make("option", { value: n, textContent: n, selected: n === this.title })));
     const now = this.current(); $("#do-redline").hidden = !now || now.verdict === "held" || this.redlined.some((r) => r.id === now.id);
+    // With no tool to re-read from, the most that can be added is a warning, so the button says so.
+    if (now && !$("#do-redline").hidden) $("#do-redline").textContent = redline(this.network, report, now.id).reread ? "Fit a check" : "Add a warning";
     this.drawing.render(report, this.selected, this.pieces[this.selected]);
     $("#trace-note").textContent = "";
 
@@ -311,7 +313,7 @@ export class Stackup {
     this.bindSamples();
   }
 
-  /** Zoom, turn and reset buttons, and the fix button that follows the chosen handover. */
+  /** Zoom and reset buttons, and the fix button that follows the chosen handover. */
   bindView() {
     const d = this.drawing, tools = $("#view-tools");
     if (!d.look) {
@@ -322,7 +324,7 @@ export class Stackup {
     tools.hidden = false; $(".stage").classList.add("live");
     d.follow($("#do-redline"));
     d.onView = (changed) => { $("#view-reset").disabled = !changed; };
-    const act = { "view-in": () => ({ zoom: d.view.zoom * 1.3 }), "view-out": () => ({ zoom: d.view.zoom / 1.3 }), "view-left": () => ({ turn: d.view.turn - 0.16 }), "view-right": () => ({ turn: d.view.turn + 0.16 }), "view-reset": () => ({ x: 0, y: 0, zoom: 1, turn: 0 }) };
+    const act = { "view-in": () => ({ zoom: d.view.zoom * 1.3 }), "view-out": () => ({ zoom: d.view.zoom / 1.3 }), "view-reset": () => ({ x: 0, y: 0, zoom: 1 }) };
     for (const [id, to] of Object.entries(act)) $(`#${id}`).addEventListener("click", () => d.look(to()));
   }
 

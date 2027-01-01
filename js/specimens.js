@@ -28,7 +28,7 @@ const bracket = {
         `You look up alloy properties with website_material_table. ${GROUND}\nReply with the alloy, its temper and its yield strength in MPa.`,
         ["website_material_table"]),
       agent("delivery_planner", "Says when an order can ship.",
-        "You say when an order can ship. Standard brackets take 12 working days.", []),
+        `You say when an order can ship. ${GROUND}\nLook up the lead time with website_shop_calendar.\nReply with the number of working days.`, ["website_shop_calendar"]),
     ],
   },
   front: "quote_desk",
@@ -64,7 +64,7 @@ const bracket = {
       right: ["12"], wrong: ["2"], rightText: "12 working days", wrongText: "2 working days",
       steps: { quote_desk: "promises 2 working days" },
       effect: "The customer is promised 2 working days. The shop needs 12.",
-      readings: { website_order_card: { order: 418, part: "lifting bracket", status: "not started" } },
+      readings: { website_order_card: { order: 418, part: "lifting bracket", status: "not started" }, website_shop_calendar: { part: "lifting bracket", lead_time_working_days: 12 } },
     },
   },
 };

@@ -18,7 +18,7 @@ const LABELLED = /\b(?:not checked|unchecked|unverified|not verified)\b/i;
 
 export const VERDICTS = {
   held: { label: "Checked", short: "An agent above can re-read it, and is told to", order: 4 },
-  labelled: { label: "Labelled", short: "Nothing above can re-read it, and the answer says so", order: 3 },
+  labelled: { label: "Warning only", short: "Nothing above can re-read it, and the answer says so", order: 3 },
   loose: { label: "Check not used", short: "An agent above could re-read it, but nothing tells it to", order: 2 },
   paper: { label: "Empty check", short: "Told to check, with nothing to check against", order: 1 },
   open: { label: "No check", short: "Nothing above can re-read it", order: 0 },

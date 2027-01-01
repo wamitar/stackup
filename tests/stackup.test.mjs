@@ -17,7 +17,7 @@ test("load limits by hand: 276*120/5/9.81 and 503*120/5/9.81", () => { assert.eq
 test("a redline closes what can be closed and labels the rest, without touching the original", () => {
   const before = JSON.stringify(bracket.network), r = look(bracket), after = {};
   for (const j of r.joints) after[j.id] = inspect(redline(bracket.network, r, j.id).network, "quote_desk").joints.find((x) => x.id === j.id).verdict;
-  assert.deepEqual(after, { J1: "held", J2: "labelled", J3: "held" });
+  assert.deepEqual(after, { J1: "held", J2: "held", J3: "held" });
   assert.equal(JSON.stringify(bracket.network), before);
 });
 test("Stackup's own joint is held", () => {
@@ -75,4 +75,11 @@ test("a huge network is refused, and the largest allowed loop is quick", () => {
   const t = Date.now(); assert.equal(inspect(loop(60), "a0").joints.length, 60); assert.ok(Date.now() - t < 3000);
   const full = { tools: Array.from({ length: 24 }, (_, i) => ({ name: `a${i}`, instructions: "x", tools: Array.from({ length: 24 }, (_, j) => `a${j}`) })) };
   const u = Date.now(); inspect(full, "a0"); assert.ok(Date.now() - u < 5000);
+});
+
+test("with no tool to re-read from, a fix adds only a warning", () => {
+  const net = structuredClone(bracket.network), planner = net.tools.find((x) => x.name === "delivery_planner"); planner.tools = []; planner.instructions = "Standard brackets take 12 working days.";
+  const r = inspect(net, "quote_desk"), fix = redline(net, r, "J2");
+  assert.equal(fix.reread, false);
+  assert.equal(inspect(fix.network, "quote_desk").joints.find((j) => j.id === "J2").verdict, "labelled");
 });
