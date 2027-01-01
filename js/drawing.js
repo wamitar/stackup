@@ -49,7 +49,7 @@ export function layout(report, tall) {
 
   const deepest = Math.max(...[...parts.values()].map((p) => p.depth));
   const fan = Math.max(0, ...[...parts.values()].map((p) => Math.ceil(p.kids.length / 2) - 1));
-  const gap = tall ? 84 + fan * 9 : 158 + fan * 13;
+  const gap = tall ? 84 + fan * 9 : 186 + fan * 13;
   const column = [];
   for (let d = deepest, u = 0; d >= 0; d--) {
     const size = Math.max(...[...parts.values()].filter((p) => p.depth === d).map(along), 0);
@@ -87,7 +87,7 @@ function run(from, k, parent, at, tall) {
   const i = parent.kids.indexOf(k), turn = Math.min(i, parent.kids.length - 1 - i);
   const bend = Math.max(u0 + 6, parent.u0 - (tall ? 12 + turn * 9 : 20 + turn * 13));
   const pts = straight ? [at(u0, from.v), at(u1, k.v)] : [at(u0, from.v), at(bend, from.v), at(bend, k.v), at(u1, k.v)];
-  return { d: `M${pts.map((q) => q.map((n) => n.toFixed(1)).join(" ")).join("L")}`, tag: at(u0 + (tall ? 25 : 62), from.v) };
+  return { d: `M${pts.map((q) => q.map((n) => n.toFixed(1)).join(" ")).join("L")}`, tag: at(u0 + (tall ? 25 : 82), from.v) };
 }
 
 export class Drawing {
@@ -123,11 +123,11 @@ export class Drawing {
       const inset = p.kids.length && !this.tall ? 34 : 15;
       const rows = p.lines.length, top = y + (bh - (22 + (rows ? 6 + rows * 19 : 0))) / 2 + (this.tall ? 21 : 16);
       const max = Math.floor((bw - inset - 8) / 7.9);
-      g.append(el("text", { x: x + inset, y: top, class: "part-name" }, clip(p.name, max)));
+      g.append(el("text", { x: x + inset, y: top, class: "part-name" }, clip(p.name.replace(/_/g, " "), max)));
       p.lines.forEach((t, i) => {
         const ty = top + 24 + i * 19;
         if (!(i === MAX_TOOLS)) g.append(el("path", { d: `M${x + inset} ${ty - 9}h10l-5 8z`, class: "datum" }));
-        g.append(el("text", { x: x + inset + (i === MAX_TOOLS ? 0 : 16), y: ty, class: "tool-name" }, clip(t, max)));
+        g.append(el("text", { x: x + inset + (i === MAX_TOOLS ? 0 : 16), y: ty, class: "tool-name" }, clip(t.replace(/_/g, " "), max)));
       });
       bodies.append(g);
       for (const k of p.kids) {
@@ -148,7 +148,7 @@ export class Drawing {
   }
 
   tag(joint, [x, y]) {
-    const text = `${joint.id} ${VERDICTS[joint.verdict].label}`, w = text.length * 8.3 + 28;
+    const text = VERDICTS[joint.verdict].label, w = text.length * 7.9 + 30;
     const g = el("g", { class: `tag ${joint.verdict}${joint.id === this.selected ? " on" : ""}`, role: "button", tabindex: 0, "data-joint": joint.id,
       "aria-pressed": String(joint.id === this.selected), "aria-label": `Joint ${joint.id}, ${joint.childLabel} to ${joint.parent}: ${VERDICTS[joint.verdict].label}` },
       el("rect", { x: x - w / 2 - 4, y: y - 20, width: w + 8, height: 40, class: "hit" }),

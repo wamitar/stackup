@@ -205,6 +205,13 @@ pre code { overflow-wrap: normal; }
 footer { font-size: .9rem; color: var(--soft); padding-block: clamp(70px, 8vw, 110px) 44px; }
 
 /* Flat drawing, used only when a browser has no WebGL */
+.stage.flat { flex: none; min-height: 0; height: auto; }
+.stage.flat #drawing { position: static; cursor: auto; overflow-x: auto; padding-inline: max(20px, calc((100% - var(--page)) / 2)); }
+.stage.flat #drawing > svg { margin: 34px auto; }
+.acts .fit { background: var(--check); color: #fff; box-shadow: none; }
+.acts .fit:hover { background: #085040; box-shadow: none; }
+.stage.flat + .deck { margin-top: 0; padding-right: 0; }
+
 .asm text { font: 17px var(--letter); fill: var(--ink); }
 .asm .body { fill: #fff; stroke: var(--ink); stroke-width: 1.7; stroke-linejoin: round; }
 .asm .front .body { stroke-width: 2.8; }
@@ -214,8 +221,8 @@ footer { font-size: .9rem; color: var(--soft); padding-block: clamp(70px, 8vw, 1
 .asm .datum { fill: var(--blue); }
 .asm .shaft { fill: none; stroke-linejoin: round; }
 .asm .bore { fill: none; stroke: none; stroke-linejoin: round; }
-.asm .shaft.held { stroke: var(--blue); stroke-width: 15; }
-.asm .shaft.labelled { stroke: var(--blue); stroke-width: 15; stroke-dasharray: 9 5; }
+.asm .shaft.held { stroke: var(--check); stroke-width: 15; }
+.asm .shaft.labelled { stroke: var(--check); stroke-width: 15; stroke-dasharray: 9 5; }
 .asm .shaft.loose { stroke: var(--ink); stroke-width: 15; }
 .asm .bore.loose { stroke: var(--sheet); stroke-width: 11.8; }
 .asm .shaft.open, .asm .shaft.paper { stroke: var(--red); stroke-width: 1.6; stroke-dasharray: 16 5 3 5; }
@@ -223,7 +230,7 @@ footer { font-size: .9rem; color: var(--soft); padding-block: clamp(70px, 8vw, 1
 .asm .hit { fill: transparent; }
 .asm .card { stroke: var(--ink); stroke-width: 1.3; fill: #fff; }
 .asm .tag text { font-size: 15.5px; }
-.asm .tag.held .card, .asm .tag.labelled .card { fill: #dbe4f8; }
+.asm .tag.held .card, .asm .tag.labelled .card { fill: #d3e8e2; }
 .asm .tag.loose .card { fill: var(--amber); }
 .asm .tag.open .card, .asm .tag.paper .card { fill: var(--red); }
 .asm .tag.open text, .asm .tag.paper text { fill: #fff; }
@@ -236,9 +243,9 @@ footer { font-size: .9rem; color: var(--soft); padding-block: clamp(70px, 8vw, 1
 .asm .leak { fill: none; stroke: var(--red); stroke-width: 6; stroke-linejoin: round; stroke-linecap: butt; }
 .asm .leak.run { stroke-dasharray: 1; animation: leak .62s cubic-bezier(.3, 0, .2, 1) both; }
 .asm .hit-part { fill: none; stroke: var(--red); stroke-width: 3.4; }
-.asm .hit-part.good { stroke: var(--blue); }
+.asm .hit-part.good { stroke: var(--check); }
 .asm .note { fill: var(--red); }
-.asm .note.good { fill: var(--blue); }
+.asm .note.good { fill: var(--check); }
 .asm .note-text { fill: #fff; font-size: 15px; }
 @keyframes leak { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 

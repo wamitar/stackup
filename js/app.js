@@ -314,7 +314,11 @@ export class Stackup {
   /** Zoom, turn and reset buttons, and the fix button that follows the chosen handover. */
   bindView() {
     const d = this.drawing, tools = $("#view-tools");
-    if (!d.look) return;
+    if (!d.look) {
+      // No 3D in this browser: the button joins the others below the flat drawing.
+      $(".stage").classList.add("flat"); $("#do-trace").after($("#do-redline"));
+      return;
+    }
     tools.hidden = false; $(".stage").classList.add("live");
     d.follow($("#do-redline"));
     d.onView = (changed) => { $("#view-reset").disabled = !changed; };
