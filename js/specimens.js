@@ -13,8 +13,8 @@ const kg = (n) => n.toLocaleString("en-US");
 
 const bracket = {
   id: "bracket",
-  title: "Lifting bracket desk",
-  blurb: "Four agents quote the load limit for an aluminium bracket.",
+  title: "A machine shop quoting a bracket",
+  about: "A made-up example. A customer asks how much weight an aluminium lifting bracket can hold. Four AI agents handle the order: the quote desk talks to the customer, the stress checker works out the limit, the materials clerk looks up how strong the metal is, and the delivery planner gives a date. The clerk reports the strength of the wrong alloy. Everyone after it does their job correctly, and the customer still gets a limit nearly twice what is safe.",
   network: {
     metadata: { description: "Quotes the load limit and delivery date for a machined lifting bracket. A made-up shop." },
     tools: [
@@ -72,7 +72,7 @@ const bracket = {
 const refund = {
   id: "refund",
   title: "Refund desk",
-  blurb: "Two agents that share a tool. This is the most common shape on the open agentic web.",
+  about: "A made-up example. A shopper asks how long they have to return a jacket. The help desk passes the question to a refund clerk. Both can read the store policy, but nobody told the help desk to look, so a wrong answer goes straight through.",
   network: {
     metadata: { description: "Answers refund questions for a made-up shop." },
     tools: [

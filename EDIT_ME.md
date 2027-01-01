@@ -30,4 +30,4 @@ If you change a joint's verdict rules, rerun the tests and the survey, then upda
 
 1. A joint from your own work in place of the lifting bracket, such as the drivetrain. Judges ask about what you know.
 2. Real proof-test results. Run the first example on your model before and after fitting the check and put the numbers in the survey section, the Devpost text and the video.
-3. The line about engineers in "It looks for two things", in your words.
+3. The paragraph that starts "I study mechanical engineering", in your words. It speaks as you.

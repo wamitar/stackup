@@ -21,6 +21,7 @@ export class Stackup {
     this.pieces = {};
     this.version = 0;
     this.drawing = new (canRender3D() ? Stage : Drawing)($("#drawing"), (id) => this.pick(id));
+    this.bindView();
     this.bind();
     this.openSpecimen("bracket", { quiet: true });
   }
@@ -51,7 +52,7 @@ export class Stackup {
   openSpecimen(id, { quiet } = {}) {
     const s = SPECIMENS.find((x) => x.id === id);
     if (!s) return { ok: false, field: "specimen", reason: `There is no specimen “${id}”. Choose ${list(SPECIMENS.map((x) => x.id))}.` };
-    this.mount({ title: s.title, source: "specimen", network: s.network, front: s.front, pieces: s.pieces, start: s.start, specimen: s.id });
+    this.mount({ title: s.title, source: "specimen", network: s.network, front: s.front, pieces: s.pieces, start: s.start, specimen: s.id, about: s.about });
     if (!quiet) this.say(`${s.title} is on the sheet.`);
     return { ok: true, ...this.state() };
   }
@@ -67,9 +68,10 @@ export class Stackup {
     this.mount({ title: name.replace(/(\.network)?\.json$/i, ""), source: "a file on this computer", network, front: undefined, pieces: {} });
   }
 
-  mount({ title, source, network, front, pieces, start, specimen, others = [], address }) {
+  mount({ title, source, network, front, pieces, start, specimen, others = [], address, about }) {
     const report = inspect(network, front); // throws before anything on the page changes
-    Object.assign(this, { title, source, original: network, network, front, report, pieces, specimen, others, address, redlined: [] });
+    about ||= typeof network.metadata?.description === "string" ? network.metadata.description.slice(0, 400) : "";
+    Object.assign(this, { about, title, source, original: network, network, front, report, pieces, specimen, others, address, redlined: [] });
     this.abort?.abort();
     this.result = null;
     this.selected = report.joints.find((j) => j.id === start)?.id || [...report.joints].sort((a, b) => VERDICTS[a.verdict].order - VERDICTS[b.verdict].order)[0]?.id || null;
@@ -93,7 +95,7 @@ export class Stackup {
     const caughtAt = j.verdict === "held" ? j.checker : null;
     this.drawing.trace(j, path, piece, caughtAt);
     const text = caughtAt ? `${caughtAt} can re-read this with ${list(j.shared)} and is told to, so the wrong answer stops here.`
-      : j.verdict === "labelled" ? `The wrong figure still travels, but ${j.parent} is told to mark it as not checked.`
+      : j.verdict === "labelled" ? `The wrong answer still travels, but ${j.parent} is told to mark it as not checked.`
         : `${piece?.effect || "Nothing on the way is told to check it, so it can reach the visitor."}`;
     $("#trace-note").textContent = nice(text).replace(/^./, (c) => c.toUpperCase());
     return { ok: true, joint: j.id, passes: path, stopped_at: caughtAt, explanation: text, basis: "Worst case read from the network’s structure. No model ran." };
@@ -184,12 +186,14 @@ export class Stackup {
   render() {
     const { report } = this, s = report.summary;
     $("#sheet-title").textContent = this.title;
-    $("#sheet-source").textContent = this.source === "specimen" ? "A made-up example" : `Read from ${this.source}`;
+    $("#sheet-about").textContent = this.about; $("#sheet-about").hidden = !this.about;
+    $("#sheet-source").textContent = this.source === "specimen" ? "" : `Read from ${this.source}`;
     $("#sheet-count").textContent = s.joints ? `${plural(s.agents, "agent")}. ${s.held + s.labelled} of ${plural(s.joints, "handover")} checked.` : "One agent, so nothing is handed over.";
     $("#sheet-notes").textContent = report.notes.join(" ");
     for (const b of document.querySelectorAll("[data-specimen]")) b.setAttribute("aria-pressed", String(b.dataset.specimen === this.specimen));
     const pickNet = $("#others"); pickNet.hidden = !(this.others?.length > 1);
     $("#others-select").replaceChildren(...(this.others || []).map((n) => make("option", { value: n, textContent: n, selected: n === this.title })));
+    const now = this.current(); $("#do-redline").hidden = !now || now.verdict === "held" || this.redlined.some((r) => r.id === now.id);
     this.drawing.render(report, this.selected, this.pieces[this.selected]);
     $("#trace-note").textContent = "";
 
@@ -213,7 +217,6 @@ export class Stackup {
       if (line) change.replaceChildren(
         ...(line.added.length ? [make("p", {}, "Added to ", make("b", { translate: false, textContent: line.agent }), ": ", make("ins", { textContent: list(line.added) }))] : []),
         make("p", {}, make("ins", { textContent: line.rule })));
-      $("#do-redline").hidden = !!line || j.verdict === "held";
     }
     $("#do-reset").hidden = $("#do-download").hidden = !this.redlined.length;
     this.renderProof();
@@ -264,7 +267,7 @@ export class Stackup {
     const form = $("#load-form");
     const load = async (address, wanted) => {
       this.say("Reading the site’s public files…"); $("#sheet").setAttribute("aria-busy", "true");
-      try { await this.openAddress(address, wanted); this.say(`${this.title} is on the sheet.`); } catch (e) { this.complain(e.message); }
+      try { await this.openAddress(address, wanted); this.say(`Done. ${this.title} is shown in the assembly.`); $("#sheet").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (e) { this.complain(e.message); }
       $("#sheet").removeAttribute("aria-busy");
     };
     form.addEventListener("submit", (e) => { e.preventDefault(); load(form.address.value); });
@@ -306,6 +309,17 @@ export class Stackup {
     $("#peer-url").textContent = new URL("../stackup_inspection_desk", import.meta.url).href;
     $("#proof-key a").addEventListener("click", () => { const d = $("[data-ns-slot=settings] details"); if (d) d.open = true; });
     this.bindSamples();
+  }
+
+  /** Zoom, turn and reset buttons, and the fix button that follows the chosen handover. */
+  bindView() {
+    const d = this.drawing, tools = $("#view-tools");
+    if (!d.look) return;
+    tools.hidden = false; $(".stage").classList.add("live");
+    d.follow($("#do-redline"));
+    d.onView = (changed) => { $("#view-reset").disabled = !changed; };
+    const act = { "view-in": () => ({ zoom: d.view.zoom * 1.3 }), "view-out": () => ({ zoom: d.view.zoom / 1.3 }), "view-left": () => ({ turn: d.view.turn - 0.16 }), "view-right": () => ({ turn: d.view.turn + 0.16 }), "view-reset": () => ({ x: 0, y: 0, zoom: 1, turn: 0 }) };
+    for (const [id, to] of Object.entries(act)) $(`#${id}`).addEventListener("click", () => d.look(to()));
   }
 
   /** The two rows of sample answers in the problem section, scored by the real function. */

@@ -25,13 +25,38 @@
   </header>
   <div class="lead">
     <h1>One agent gets it wrong. Does&nbsp;anyone notice?</h1>
-    <p>Cognizant AI Lab can catch an AI agent that is unsure. Its own paper says the hard case is one that is <a href="#problem">wrong and sure of it</a>. Stackup finds where that answer gets through, and stops it.</p>
+    <div class="pitch">
+      <p>Stackup is a free tool that inspects teams of AI agents. It finds where one agent’s wrong answer would be passed on as fact, and adds the missing check.</p>
+      <p>Built for a gap in <a href="#problem">Cognizant AI Lab’s own research</a>: agents that are wrong and sure of it.</p>
+      <form id="load-form" class="loader">
+        <label for="address">Check a site that runs agents</label>
+        <div class="field"><input id="address" name="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-site.example/…"><button type="submit">Inspect</button></div>
+        <p id="load-note" role="status"></p>
+        <div class="shelf" role="group" aria-label="Examples">
+          <span>Or try</span>
+          <button type="button" data-specimen="bracket">Machine shop</button>
+          <button type="button" data-specimen="refund">Refund desk</button>
+          <button type="button" id="do-self">Stackup itself</button>
+          <label class="file">a file<input type="file" id="load-file" accept=".json,application/json"></label>
+          <label id="others" hidden>Network <select id="others-select"></select></label>
+        </div>
+      </form>
+    </div>
   </div>
-  <div id="sheet" class="stage"><div id="drawing"><noscript>The assembly needs JavaScript.</noscript></div></div>
+  <div id="sheet" class="stage"><div id="drawing"><noscript>The assembly needs JavaScript.</noscript></div>
+    <button type="button" id="do-redline" class="fit">Fit a check</button>
+    <div id="view-tools" class="view-tools" role="group" aria-label="View" hidden>
+      <span>Drag to move</span>
+      <button type="button" id="view-left" aria-label="Turn left"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 9a6.5 6.5 0 1 1 1.6 5M4 4v5h5"/></svg></button>
+      <button type="button" id="view-right" aria-label="Turn right"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 9a6.5 6.5 0 1 0-1.6 5M16 4v5h-5"/></svg></button>
+      <button type="button" id="view-out" aria-label="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+      <button type="button" id="view-in" aria-label="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg></button>
+      <button type="button" id="view-reset" disabled>Reset</button>
+    </div>
+  </div>
   <div class="deck">
     <div class="acts">
       <button type="button" id="do-trace" class="main">Send a wrong answer</button>
-      <button type="button" id="do-redline" class="fit">Fit a check</button>
       <button type="button" id="do-reset" hidden>Take checks out</button>
     </div>
     <p id="trace-note" role="status"></p>
@@ -42,6 +67,7 @@
   <div class="bench">
     <div>
       <h2 id="sheet-title">Loading…</h2>
+      <p id="sheet-about"></p>
       <p id="sheet-count" class="count"></p>
       <ol id="joint-rows" class="rows"></ol>
       <p id="sheet-source" class="small"></p>
@@ -55,19 +81,6 @@
         <div id="joint-change" class="change" hidden></div>
         <button type="button" id="do-download" class="link" hidden>Download the corrected network</button>
       </div>
-      <form id="load-form" class="loader">
-        <label for="address">Inspect any open agentic website</label>
-        <div><input id="address" name="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-site.example/…"><button type="submit">Inspect</button></div>
-        <p id="load-note" role="status"></p>
-        <div class="shelf" role="group" aria-label="Examples">
-          <span>Or try</span>
-          <button type="button" data-specimen="bracket">Lifting bracket</button>
-          <button type="button" data-specimen="refund">Refund desk</button>
-          <button type="button" id="do-self">Stackup itself</button>
-          <label class="file">a file<input type="file" id="load-file" accept=".json,application/json"></label>
-          <label id="others" hidden>Network <select id="others-select"></select></label>
-        </div>
-      </form>
     </div>
   </div>
 </section>
@@ -151,14 +164,16 @@
   </div>
 </section>
 
-<section class="wrap limits">
-  <h2>What it cannot tell you</h2>
-  <ul>
-    <li>A check that exists may still be ignored by a model. The live test shows whether yours does it.</li>
-    <li>Results come from tool names and instructions. Unusual wording can be missed, and any shared tool counts.</li>
-    <li>If a tool is wrong, reading it twice gives the same wrong answer.</li>
-    <li>The bracket is a teaching example. Do not rate lifting gear with it.</li>
-  </ul>
+<section class="wrap asked" aria-labelledby="asked-h">
+  <h2 id="asked-h">Before you use it</h2>
+  <dl>
+    <div><dt>Will it change my site?</dt><dd>No. It reads the public agent files and gives you a corrected copy. You decide whether to publish it.</dd></div>
+    <div><dt>What does it cost?</dt><dd>Inspecting and fitting checks is free and needs no account. The live test and the inspector use your own AI key, at your provider’s price.</dd></div>
+    <div><dt>Where does my key go?</dt><dd>It stays in your browser and goes only to the AI provider you pick.</dd></div>
+    <div><dt>If it says “Checked”, is the answer right?</dt><dd>Not always. It means a check exists. A model can still ignore it, and if the tool itself is wrong, reading it twice gives the same wrong answer. The live test shows what your model does.</dd></div>
+    <div><dt>Can it miss a check I already have?</dt><dd>Yes. It reads tool names and instructions, so checks inside your code don’t show up, and unusual wording can slip past.</dd></div>
+    <div><dt>Can I use the bracket numbers?</dt><dd>No. They’re for teaching. Don’t rate lifting gear with them.</dd></div>
+  </dl>
 </section>
 </main>
 <footer class="wrap">Stackup, built by a mechanical engineering student for the Open Agentic Web Challenge, January 2027.</footer>

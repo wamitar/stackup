@@ -10,6 +10,7 @@ Needs Node.js 22 or newer.
 
 ```
 node tools/serve.mjs            # http://127.0.0.1:8080
+node --test "tests/*.test.mjs"  # the tests
 node tools/stackup.mjs <address or file.json> --fail-on open
 ```
 

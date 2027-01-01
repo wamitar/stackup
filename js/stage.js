@@ -14,7 +14,7 @@ export const canRender3D = () => { try { const c = document.createElement("canva
 
 export class Stage {
   constructor(host, onPick) {
-    this.host = host; this.onPick = onPick; this.jobs = new Set(); this.before = new Map();
+    this.host = host; this.onPick = onPick; this.jobs = new Set(); this.before = new Map(); this.view = { x: 0, y: 0, zoom: 1, turn: 0 };
     const r = (this.gl = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" }));
     r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1.02;
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
@@ -42,8 +42,10 @@ export class Stage {
       face: new T.MeshBasicMaterial({ color: 0xf1f2f3, toneMapped: false }),
     };
     new ResizeObserver(() => { if (!this.report) return; if (this.isTall() !== this.tall) this.render(this.report, this.selected, this.piece); else { this.size(); this.draw(); } }).observe(host);
-    document.fonts?.load('600 20px "Archivo"').then(() => this.report && !this.jobs.size && this.render(this.report, this.selected, this.piece));
-    host.addEventListener("click", (e) => { if (e.target === r.domElement) this.hit(e); });
+    Promise.all([document.fonts?.load('600 20px "Archivo"'), document.fonts?.load('600 20px "Instrument Sans"')]).then(() => this.report && !this.jobs.size && this.render(this.report, this.selected, this.piece));
+    host.tabIndex = 0; host.setAttribute("role", "group"); host.setAttribute("aria-label", "3D assembly. Arrow keys move the view, plus and minus zoom, 0 resets it.");
+    r.domElement.addEventListener("webglcontextrestored", () => this.report && this.render(this.report, this.selected, this.piece));
+    this.bindView();
   }
 
   isTall() { return this.host.clientWidth < 720; }
@@ -51,6 +53,7 @@ export class Stage {
 
   render(report, selected, piece) {
     this.stop();
+    const newPick = this.selected && this.selected !== selected;
     const same = this.report && this.report.joints.map((j) => j.childLabel).join() === report.joints.map((j) => j.childLabel).join();
     Object.assign(this, { report, selected, piece, tall: this.isTall() });
     if (this.world) { this.scene.remove(this.world); this.world.traverse((o) => { o.geometry?.dispose(); if (o.userData.own) { o.material.map?.dispose(); o.material.dispose(); } }); }
@@ -76,6 +79,8 @@ export class Stage {
     const reach = Math.max(box.x, box.z) + 3, sc = this.sun.shadow.camera;
     Object.assign(sc, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 90 }); sc.updateProjectionMatrix();
     this.sun.position.set(-9, 24, -10); this.sun.target.position.set(1, 0, 0);
+    if (!same) this.look({ x: 0, y: 0, zoom: 1, turn: 0 });
+    if (this.follower) this.follower.classList.toggle("glide", !!(same && newPick) && !this.still());
     this.size(); this.draw();
   }
 
@@ -163,33 +168,126 @@ export class Stage {
   pin(point, cls, tag = "div") { const e = document.createElement(tag); e.className = `pin ${cls}`; e.point = point; this.pins.append(e); return e; }
 
   setRead(wrong) {
+    // Reserve room for the longer of the two answers, so neither is ever cut off.
+    const show = (bad) => this.writeRead(bad);
+    let wide = 0; for (const bad of [true, false]) { show(bad); wide = Math.max(wide, this.read.offsetWidth); }
+    show(wrong); this.read.w = wide; this.read.h = this.read.offsetHeight;
+  }
+
+  writeRead(wrong) {
     const p = this.piece, text = p ? (wrong ? p.shownWrong || p.wrongText : p.shownRight || p.rightText) : wrong ? "Wrong answer" : "Answer";
     this.read.className = `pin readout${wrong ? " bad" : ""}`; this.read.replaceChildren(Object.assign(document.createElement("span"), { textContent: "The visitor is told" }), Object.assign(document.createElement("b"), { textContent: text }));
   }
 
+  /** Fit the whole assembly, its labels and the answer inside the stage, whatever its size. */
   size() {
     const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return;
     this.gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); this.gl.setSize(w, h, false);
-    const cam = this.camera, b = this.box, yaw = this.tall ? 0 : -0.16, pitch = this.tall ? 1.02 : 0.86;
+    for (const e of this.pins.children) if (e === this.read) { const bad = e.classList.contains("bad"); this.setRead(bad); } else { e.w = e.offsetWidth; e.h = e.offsetHeight; }
+    const cam = this.camera, b = this.box, v = this.view;
     cam.aspect = w / h; cam.updateProjectionMatrix();
+    const yaw = (this.tall ? 0 : -0.16) + v.turn, pitch = this.tall ? 1.02 : 0.86;
     const dir = new T.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    const target = new T.Vector3(b.cx, 0.4, b.cz), pts = [];
-    for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [0, 1.9]) pts.push(new T.Vector3(b.cx + x * b.x, y, b.cz + z * b.z));
+    const pts = [];
+    for (const p of this.parts.values()) for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [0, 1.85]) pts.push(new T.Vector3(p.c.x + (x * p.w) / 2, y, p.c.z + (z * p.d) / 2));
+    const target = new T.Vector3(b.cx, 0.4, b.cz), pad = Math.min(24, w * 0.04), px = new T.Vector3(), py = new T.Vector3();
     let dist = 30;
-    for (let i = 0; i < 14; i++) {
-      cam.position.copy(target).addScaledVector(dir, dist); cam.lookAt(target); cam.updateMatrixWorld();
-      const q = pts.map((p) => p.clone().project(cam)), xs = q.map((p) => p.x), ys = q.map((p) => p.y);
-      const fit = Math.max((Math.max(...xs) - Math.min(...xs)) / 1.9, (Math.max(...ys) - Math.min(...ys)) / 1.78);
-      const mx = (Math.max(...xs) + Math.min(...xs)) / 2, my = (Math.max(...ys) + Math.min(...ys)) / 2, half = Math.tan((cam.fov * Math.PI) / 360) * dist;
-      target.addScaledVector(new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), mx * half * cam.aspect).addScaledVector(new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), my * half);
-      dist = Math.max(dist * (0.3 + 0.7 * fit), this.tall ? 14 : 17);
+    const aim = () => { cam.position.copy(target).addScaledVector(dir, dist); cam.lookAt(target); cam.updateMatrixWorld(); px.setFromMatrixColumn(cam.matrixWorld, 0); py.setFromMatrixColumn(cam.matrixWorld, 1); };
+    for (let i = 0; i < 40; i++) {
+      aim();
+      let l = 1e9, r = -1e9, t = 1e9, u = -1e9;
+      const grow = (x, y, x2 = x, y2 = y) => { l = Math.min(l, x); r = Math.max(r, x2); t = Math.min(t, y); u = Math.max(u, y2); };
+      for (const p of pts) { const q = this.toPx(p, w, h); grow(q.x, q.y); }
+      for (const e of this.pins.children) { const q = this.pinBox(e, w, h); grow(q.x, q.y, q.x + e.w, q.y + e.h); }
+      const unit = (2 * Math.tan((cam.fov * Math.PI) / 360) * dist) / h;
+      target.addScaledVector(px, ((l + r) / 2 - w / 2) * unit).addScaledVector(py, -((t + u) / 2 - h / 2) * unit);
+      const fit = Math.max((r - l) / (w - pad * 2), (u - t) / (h - pad * 2));
+      dist = Math.max(dist * (0.45 + 0.55 * fit), this.tall ? 13 : 15);
     }
+    const unit = (2 * Math.tan((cam.fov * Math.PI) / 360) * dist) / h;
+    dist /= v.zoom;
+    target.addScaledVector(px, (-v.x * w * unit) / v.zoom).addScaledVector(py, (v.y * h * unit) / v.zoom);
+    aim();
+    this.placeFollower();
+  }
+
+  toPx(p, w, h) { const q = p.clone().project(this.camera); return { x: ((q.x + 1) / 2) * w, y: ((1 - q.y) / 2) * h }; }
+  pinBox(e, w, h) { const q = this.toPx(e.point, w, h); return { x: q.x - (e.classList.contains("readout") && !this.tall ? 0 : e.w / 2), y: q.y - e.h / 2 }; }
+
+  // ---------- moving the view ----------
+
+  /** Change the view. Limits keep the assembly within reach, so it cannot be lost. */
+  look(change) {
+    const v = this.view; Object.assign(v, change);
+    v.zoom = Math.min(Math.max(v.zoom, 1), 4); v.turn = Math.min(Math.max(v.turn, -0.5), 0.6);
+    const room = 0.3 + (v.zoom - 1) * 0.55;
+    v.x = Math.min(Math.max(v.x, -room), room); v.y = Math.min(Math.max(v.y, -room), room);
+    this.onView?.(v.zoom > 1 || v.x || v.y || v.turn);
+    if (this.report) { this.size(); this.draw(); }
+  }
+
+  bindView() {
+    const h = this.host, down = new Map(); let moved = false, pinch = 0;
+    h.addEventListener("pointerdown", (e) => { if (e.target.closest("button") || e.button) return; down.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; pinch = 0; });
+    h.addEventListener("pointermove", (e) => {
+      const was = down.get(e.pointerId); if (!was) return;
+      const dx = e.clientX - was.x, dy = e.clientY - was.y;
+      if (!moved && Math.hypot(dx, dy) < 5) return;
+      if (!moved) { moved = true; try { h.setPointerCapture(e.pointerId); } catch { /* the pointer has gone */ } h.classList.add("moving"); }
+      down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const share = 1 / down.size, v = this.view, next = { x: v.x + (dx / h.clientWidth) * share, y: v.y + (dy / h.clientHeight) * share };
+      if (down.size === 2) { const [a, b] = [...down.values()], gap = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) next.zoom = (v.zoom * gap) / pinch; pinch = gap; }
+      this.look(next);
+    });
+    const up = (e) => { down.delete(e.pointerId); pinch = 0; if (!down.size) h.classList.remove("moving"); };
+    h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+    h.addEventListener("click", (e) => { if (!moved && !e.target.closest("button")) this.hit(e); moved = false; });
+    // Pinching a trackpad, or Ctrl and the wheel. A plain wheel still scrolls the page.
+    h.addEventListener("wheel", (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); this.look({ zoom: this.view.zoom * Math.exp(-e.deltaY * 0.006) }); }, { passive: false });
+    h.addEventListener("keydown", (e) => {
+      if (e.target !== h) return;
+      const v = this.view, k = { ArrowLeft: { x: v.x + 0.06 }, ArrowRight: { x: v.x - 0.06 }, ArrowUp: { y: v.y + 0.06 }, ArrowDown: { y: v.y - 0.06 }, "+": { zoom: v.zoom * 1.25 }, "=": { zoom: v.zoom * 1.25 }, "-": { zoom: v.zoom / 1.25 }, 0: { x: 0, y: 0, zoom: 1, turn: 0 } }[e.key];
+      if (k) { e.preventDefault(); this.look(k); }
+    });
+  }
+
+  // ---------- the button that follows the chosen handover ----------
+
+  /** Keep an element beside the selected joint. It glides when the selection changes. */
+  follow(el) { this.follower = el; el.classList.add("follows"); }
+
+  /** Pick the side of the label that covers the least. */
+  placeFollower() {
+    const el = this.follower, pin = [...this.pins.children].find((e) => e.dataset.joint === this.selected);
+    if (!el || !pin) return;
+    const w = this.host.clientWidth, h = this.host.clientHeight, at = this.pinBox(pin, w, h), fw = el.offsetWidth, fh = el.offsetHeight, g = 8;
+    if (!fw) { this.beside = null; return; }
+    const others = [...this.pins.children].filter((e) => e !== pin).map((e) => ({ ...this.pinBox(e, w, h), w: e.w, h: e.h }));
+    const name = [...this.parts.values()].map((p) => { const q = this.toPx(new T.Vector3(p.c.x, 1.1, p.c.z), w, h); return { x: q.x - 70, y: q.y - 26, w: 140, h: 52 }; });
+    const over = (x, y, r) => Math.max(0, Math.min(x + fw, r.x + r.w) - Math.max(x, r.x)) * Math.max(0, Math.min(y + fh, r.y + r.h) - Math.max(y, r.y));
+    const mid = (pin.w - fw) / 2, sides = [[mid, -fh - g], [mid, pin.h + g], [pin.w + g, (pin.h - fh) / 2], [-fw - g, (pin.h - fh) / 2], [0, -fh - g], [pin.w - fw, -fh - g], [0, pin.h + g]];
+    let best, low = 1e12;
+    sides.forEach(([dx, dy], i) => {
+      const x = at.x + dx, y = at.y + dy, out = Math.max(0, 6 - x) + Math.max(0, x + fw + 6 - w) + Math.max(0, 6 - y) + Math.max(0, y + fh + 6 - h);
+      const cost = others.reduce((s, r) => s + over(x, y, r) * 3, 0) + name.reduce((s, r) => s + over(x, y, r), 0) + out * 400 + i;
+      if (cost < low) { low = cost; best = [dx, dy]; }
+    });
+    this.beside = best;
   }
 
   draw() {
     this.gl.render(this.scene, this.camera);
     const w = this.host.clientWidth, h = this.host.clientHeight;
-    for (const e of this.pins.children) { const p = e.point.clone().project(this.camera); e.style.transform = `translate(${((p.x + 1) / 2) * w}px, ${((1 - p.y) / 2) * h}px) translate(${e.classList.contains("readout") && !this.tall ? "0" : "-50%"}, -50%)`; }
+    for (const e of this.pins.children) {
+      const q = this.pinBox(e, w, h);
+      // The answer stays readable at the edge even when the view is moved.
+      if (e.classList.contains("readout")) { q.x = Math.min(Math.max(q.x, 8), w - e.w - 8); q.y = Math.min(Math.max(q.y, 8), h - e.h - 8); }
+      e.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`;
+      if (e.dataset.joint === this.selected && this.follower && this.beside) {
+        const x = Math.min(Math.max(q.x + this.beside[0], 6), w - this.follower.offsetWidth - 6), y = Math.min(Math.max(q.y + this.beside[1], 6), h - this.follower.offsetHeight - 6);
+        this.follower.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      }
+    }
   }
 
   animate(ms, step, after) {
@@ -209,6 +307,7 @@ export class Stage {
     this.glow.intensity = 0; if (this.read) this.setRead(false);
   }
 
+  /** Choose the nearest pipe when someone clicks the assembly itself. */
   hit(e) {
     const r = this.host.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best, near = 46;
     for (const [id, run] of this.pipes) for (const t of [0.15, 0.3, 0.45, 0.6, 0.8]) { const p = run.curve.getPointAt(t).project(this.camera), d = Math.hypot(((p.x + 1) / 2) * r.width - x, ((1 - p.y) / 2) * r.height - y); if (d < near) { near = d; best = id; } }
