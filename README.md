@@ -34,3 +34,7 @@ The proof test hands an agent a known wrong figure and runs the published instru
 Verdicts describe structure, not truth. Checks in site code are invisible to it, unusual wording can be missed, and any shared tool counts as able to re-read.
 
 Independent entry, not endorsed by Cognizant or any partner. See `CREDITS.md` and `EDIT_ME.md`.
+
+## Licence
+
+Stackup's own code is under the [MIT licence](LICENSE). Parts made by others keep theirs: `runtime/`, `bridge/action-bridge.html` and the template behind `site.js` are Apache 2.0, `js/vendor/three.js` is MIT, and the fonts are under the SIL Open Font License. `CREDITS.md` has the details.
