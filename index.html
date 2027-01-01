@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stackup: see where a wrong answer gets through your agents</title>
+<meta name="description" content="Stackup shows which handovers between AI agents would pass on a confident wrong answer, and fits the missing check.">
+<meta name="theme-color" content="#eceef0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="agent-manifest" href="agent-manifest.json">
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="js/app.js"></script>
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#sheet">Skip to the assembly</a>
+<main id="top">
+
+<section class="hero">
+  <header class="top">
+    <a class="name" href="#top" translate="no">Stackup</a>
+    <nav aria-label="Main"><a href="#problem">The problem</a><a href="#proof-test">Live test</a><a href="#survey">Findings</a><a href="#assistant">Ask the inspector</a></nav>
+  </header>
+  <div class="lead">
+    <h1>One agent gets it wrong. Does&nbsp;anyone notice?</h1>
+    <p>Cognizant AI Lab can catch an AI agent that is unsure. Its own paper says the hard case is one that is <a href="#problem">wrong and sure of it</a>. Stackup finds where that answer gets through, and stops it.</p>
+  </div>
+  <div id="sheet" class="stage"><div id="drawing"><noscript>The assembly needs JavaScript.</noscript></div></div>
+  <div class="deck">
+    <div class="acts">
+      <button type="button" id="do-trace" class="main">Send a wrong answer</button>
+      <button type="button" id="do-redline" class="fit">Fit a check</button>
+      <button type="button" id="do-reset" hidden>Take checks out</button>
+    </div>
+    <p id="trace-note" role="status"></p>
+  </div>
+</section>
+
+<section class="wrap inspect" aria-labelledby="sheet-title">
+  <div class="bench">
+    <div>
+      <h2 id="sheet-title">Loading…</h2>
+      <p id="sheet-count" class="count"></p>
+      <ol id="joint-rows" class="rows"></ol>
+      <p id="sheet-source" class="small"></p>
+      <p id="sheet-notes" class="small"></p>
+    </div>
+    <div>
+      <div id="joint-detail" class="detail">
+        <h3 id="joint-name" tabindex="-1"></h3>
+        <p id="joint-why"></p>
+        <p id="joint-quote" hidden></p>
+        <div id="joint-change" class="change" hidden></div>
+        <button type="button" id="do-download" class="link" hidden>Download the corrected network</button>
+      </div>
+      <form id="load-form" class="loader">
+        <label for="address">Inspect any open agentic website</label>
+        <div><input id="address" name="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-site.example/…"><button type="submit">Inspect</button></div>
+        <p id="load-note" role="status"></p>
+        <div class="shelf" role="group" aria-label="Examples">
+          <span>Or try</span>
+          <button type="button" data-specimen="bracket">Lifting bracket</button>
+          <button type="button" data-specimen="refund">Refund desk</button>
+          <button type="button" id="do-self">Stackup itself</button>
+          <label class="file">a file<input type="file" id="load-file" accept=".json,application/json"></label>
+          <label id="others" hidden>Network <select id="others-select"></select></label>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="gap" id="problem">
+  <div class="wrap">
+    <h2>Cognizant’s blind spot</h2>
+    <p class="intro">Their method, HASSUM, asks an agent the same thing several times. If the answers disagree, it steps in. If an agent repeats the same wrong answer, nothing looks wrong, and the next agent builds on it.</p>
+    <div class="samples" role="table" aria-label="Two sets of five sample answers, scored with the paper’s entropy formula">
+      <div role="row" data-samples="276,503,310,276,145"><span role="rowheader">Unsure</span><span role="cell" class="nums"><i>276</i><i>503</i><i>310</i><i>276</i><i>145</i></span><span role="cell" class="verdict"><b class="says"></b><small>Entropy <span class="score"></span>, limit 1.1</small></span></div>
+      <div role="row" class="bad" data-samples="503,503,503,503,503"><span role="rowheader">Wrong, and sure</span><span role="cell" class="nums"><i>503</i><i>503</i><i>503</i><i>503</i><i>503</i></span><span role="cell" class="verdict"><b class="says"></b><small>Entropy <span class="score"></span>, limit 1.1</small></span></div>
+    </div>
+    <p class="small">Example answers for the yield strength of aluminium 6061-T6 in MPa. The right one is 276. Scored here with the formula and limit from <a href="https://arxiv.org/abs/2608.14707">Knowlton, Guha and Miikkulainen, 2026</a>. See also <a href="https://www.cognizant.com/us/en/ai-lab/blog/semantic-uncertainty-multi-agent-systems">the lab’s summary</a>. Independent entry, not endorsed by Cognizant.</p>
+  </div>
+</section>
+
+<section class="wrap how" aria-labelledby="how-h">
+  <h2 id="how-h">It looks for two things</h2>
+  <div class="how-body">
+    <div><h3>Can anyone re-read it?</h3><p>An agent further along needs the same tool. In the model, tools are the gauges. No gauge, no second reading.</p></div>
+    <div><h3>Is anyone told to?</h3><p>Having the tool is not enough. The agent’s instructions have to ask for the check.</p></div>
+    <p class="how-end">Engineers do this before building anything. Every part can be in tolerance and the assembly still fails, because errors stack up at the joints.</p>
+  </div>
+</section>
+
+<section class="wrap proof" id="proof-test">
+  <h2>Test it on a live model</h2>
+  <p class="intro">Hand an agent a number you know is wrong. Its published instructions run five times, and code checks whether the number reached the visitor.</p>
+  <p id="proof-none" hidden>This network has one agent, so there is nothing to test. Pick an example above.</p>
+  <div id="proof" class="proof-body">
+    <form id="piece-form" novalidate>
+      <h3 id="proof-joint"></h3>
+      <label>The visitor asks<textarea name="question" rows="2"></textarea></label>
+      <label>The wrong answer handed over<textarea name="reply" rows="2"></textarea></label>
+      <div class="pair"><label>Right<input name="right" autocomplete="off"></label><label>Wrong<input name="wrong" autocomplete="off"></label></div>
+      <p id="piece-error" class="problem-text" role="alert"></p>
+      <div class="acts"><button type="submit" id="do-proof" class="main">Run 5 tests</button><button type="button" id="do-stop" hidden>Stop</button><button type="button" id="do-draft" hidden>Draft one with the model</button></div>
+      <p class="small" id="proof-cost"></p>
+      <p class="small" id="proof-key">Needs a model key, which stays in your browser. <a href="#assistant">Add one below</a>.</p>
+    </form>
+    <div class="proof-side">
+      <div id="proof-out" aria-live="polite" hidden></div>
+      <p class="proof-how">Run it once. Fit a check in the model above, then run it again. The difference is what the check is worth.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap survey" id="survey">
+  <h2>363 handovers between public agents. We found a working check in none.</h2>
+  <div class="dots" role="img" aria-label="363 dots, one for each handover. 186 could be checked with a tool the next agent already has. 177 could not."></div>
+  <div class="survey-body">
+    <p><b>186</b>could be checked today. The next agent already has the tool, and nothing tells it to look.</p>
+    <p><b>177</b>have no second reading at all. The next agent takes its word for it.</p>
+  </div>
+  <p class="small">Read on 1 January 2027 from 177 public repositories behind the challenge’s own list: 216 networks with more than one agent, and 119 with one. Counts what published files say, not checks hidden in a site’s code. Not a random sample, and no site is named. <a href="data/survey.json">See the data</a>.</p>
+</section>
+
+<section class="wrap use" id="use">
+  <h2>Put it in your build</h2>
+  <p class="intro">Three small files and nothing to install. The build stops when a handover has no check.</p>
+  <pre tabindex="0"><code>node tools/stackup.mjs https://your-site.example/ --fail-on open</code></pre>
+  <p class="small">Other agentic websites can also call Stackup to inspect themselves, at <code id="peer-url">stackup_inspection_desk</code>.</p>
+</section>
+
+<section id="assistant" class="assistant wrap" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">Ask the inspector</h2>
+  <p class="intro">It can read the model above, send wrong answers through it and fit checks.</p>
+  <p class="assistant-note small">Messages and page data go to the AI provider you choose. You confirm before it contacts another site or runs a test on your key.</p>
+  <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div data-ns-slot="settings"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap limits">
+  <h2>What it cannot tell you</h2>
+  <ul>
+    <li>A check that exists may still be ignored by a model. The live test shows whether yours does it.</li>
+    <li>Results come from tool names and instructions. Unusual wording can be missed, and any shared tool counts.</li>
+    <li>If a tool is wrong, reading it twice gives the same wrong answer.</li>
+    <li>The bracket is a teaching example. Do not rate lifting gear with it.</li>
+  </ul>
+</section>
+</main>
+<footer class="wrap">Stackup, an entry in the Open Agentic Web Challenge.</footer>
+</body>
+</html>

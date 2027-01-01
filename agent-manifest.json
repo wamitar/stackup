@@ -1,0 +1,87 @@
+{
+  "brand": "Stackup",
+  "networks": [
+    {
+      "name": "stackup_inspection_desk",
+      "front_man": "inspection_desk",
+      "hocon": "./stackup_inspection_desk.network.json",
+      "description": "Ask about the network on this page, send a wrong answer through it, or have a check fitted.",
+      "tags": [
+        "agentified-website",
+        "reliability",
+        "developer-tools"
+      ],
+      "sample_queries": [
+        "Which handover on this page is the weakest, and why?",
+        "Send a wrong answer from the materials clerk and tell me where it ends up",
+        "Fit a check there and show me the difference",
+        "Can you guarantee this network never gives a wrong answer?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Stackup calls no partner networks. It reads another site's public files only after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "stackup_inspection_desk",
+    "front_man": "inspection_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#111316"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "stackup_inspection_desk",
+        "front_man": "inspection_desk",
+        "aliases": [
+          "stackup_inspection_desk",
+          "inspection_desk",
+          "stackup"
+        ],
+        "url": "stackup_inspection_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_sheet",
+      "get_joint",
+      "get_method",
+      "open_specimen",
+      "show_wrong_figure",
+      "redline_joint",
+      "reset_redlines",
+      "load_network",
+      "run_proof_test",
+      "inspect_my_site"
+    ]
+  }
+}

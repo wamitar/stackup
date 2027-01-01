@@ -1,0 +1,19 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "stackup_inspection_desk",
+      "front_man": "inspection_desk",
+      "aliases": [
+        "stackup_inspection_desk",
+        "inspection_desk",
+        "stackup"
+      ],
+      "url": "stackup_inspection_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
