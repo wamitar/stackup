@@ -1,6 +1,6 @@
 // Plays back recorded answers from data/results.json, one step at a time.
 // Nothing here is generated: every line was asked, read or written during a run.
-const nice = (s) => String(s).replace(/^website_/, "").replace(/_/g, " ");
+const nice = (s) => String(s).replace(/^website_(?:read_)?/, "").replace(/_/g, " ");
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 // The right and the wrong figure, however they were written.
