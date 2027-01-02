@@ -273,6 +273,23 @@ footer { font-size: .9rem; color: var(--soft); padding-block: clamp(70px, 8vw, 1
 .measured .said { font-weight: 400 !important; max-width: 46ch; line-height: 1.4; }
 .measured td:not(.said) { white-space: nowrap; }
 .own { font-family: var(--letter); font-stretch: 116%; font-size: clamp(1.7rem, 3vw, 2.4rem); font-weight: 620; letter-spacing: -.04em; line-height: 1.1; margin-top: clamp(64px, 8vw, 112px); }
+.measured .said .link { margin-left: 8px; white-space: nowrap; }
+.measured .said .link[aria-pressed="true"] { text-decoration: none; font-weight: 600; }
+.replay { width: 100%; border: 1.5px solid var(--ink); padding: clamp(18px, 2.6vw, 32px); margin-block: 12px 20px; }
+.watch { align-self: center; margin-left: 8px; font-weight: 500; }
+.replay-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; }
+.replay-head h3 { font-size: 1.25rem; }
+.replay-acts { display: flex; gap: 8px; }
+.small-btn { font: 500 .95rem var(--text); color: var(--ink); background: none; border: 1.5px solid var(--line); padding: 8px 14px; min-height: 40px; cursor: pointer; }
+.small-btn:hover { border-color: var(--ink); }
+#replay-log { list-style: none; margin: 18px 0 0; padding: 0; }
+#replay-log li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 4px 28px; padding-block: 12px; border-top: 1px solid var(--line); transition: opacity .3s; }
+#replay-log li.wait { opacity: 0; }
+#replay-log .who { color: var(--soft); font-size: .95rem; }
+#replay-log p { margin: 0; max-width: 62ch; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+#replay-log .answer p { font-weight: 500; }
+#replay-log mark { background: none; font-weight: 700; } #replay-log mark.wrong { color: var(--wrong); } #replay-log mark.right { color: var(--check); }
+#replay-end { border-top: 2px solid var(--ink); padding-top: 14px; font-weight: 600; min-height: 3em; } #replay-end.bad { color: var(--wrong); } #replay-end.good { color: var(--check); }
 #compare-note:empty { display: none; }
 .trial { margin-top: clamp(48px, 6vw, 80px); border-top: 2px solid var(--ink); padding-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px clamp(40px, 7vw, 110px); }
 .trial > div p { margin-top: 12px; max-width: 48ch; }
@@ -289,6 +306,8 @@ footer { font-size: .9rem; color: var(--soft); padding-block: clamp(70px, 8vw, 1
   .samples [role="row"] { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
+  #replay-log li { grid-template-columns: minmax(0, 1fr); }
+  .measured .said .link { display: block; margin: 6px 0 0; }
   body { font-size: 16px; }
   .top { flex-wrap: wrap; gap: 0 20px; padding-block: 14px 6px; }
   .top nav { width: 100%; justify-content: space-between; gap: 12px; font-size: .88rem; }

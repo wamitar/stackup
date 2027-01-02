@@ -1,4 +1,5 @@
 // The page. Buttons, forms and the assistant all call the same methods on Stackup.page.
+import { bindReplay } from "./replay.js";
 import { inspect, redline, VERDICTS } from "./stackup.js";
 import { SPECIMENS } from "./specimens.js";
 import { Drawing } from "./drawing.js";
@@ -25,6 +26,7 @@ export class Stackup {
     this.bind();
     this.openSpecimen("bracket", { quiet: true });
     this.openLink(location.search);
+    bindReplay();
   }
 
   // ---------- operations shared by the page and the assistant ----------

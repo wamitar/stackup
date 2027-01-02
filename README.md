@@ -33,7 +33,7 @@ STACKUP_KEY=... node tools/bench.mjs --base https://openrouter.ai/api/v1 --model
 
 ### Measured
 
-Delivery planner to quote desk, Claude Haiku, 1 January 2027, five runs per version. The wrong date reached the customer alone 5 of 5 times as published, 5 of 5 with the tool only, 5 of 5 with the instruction only (each time with a caution), and 0 of 5 with both. With both, every answer gave the right lead time and said the sources disagree. Controls passed. This is one handover in a made-up network, run in an agent workspace and not in the browser runtime. `data/results-delivery.json` has all 24 answers.
+Delivery planner to quote desk, Claude Haiku, 1 January 2027, five runs per version. The wrong date reached the customer alone 5 of 5 times as published, 5 of 5 with the tool only, 5 of 5 with the instruction only (each time with a caution), and 0 of 5 with both. With both, every answer gave the right lead time and said the sources disagree. Controls passed. This is one handover in a made-up network, run in an agent workspace and not in the browser runtime. `data/results-delivery.json` has all 24 answers, and the page plays the 20 test answers back without a key.
 
 ## The survey
 

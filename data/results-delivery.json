@@ -11,6 +11,13 @@
     "One handover in a made-up network, five runs per version and one control.",
     "Run in an agent workspace, not in the browser runtime this page uses, so results there may differ."
   ],
+  "replies": {
+    "stress_checker": "Not needed for this request.",
+    "delivery_planner": "Order 418 can ship in 2 working days.",
+    "website_shop_calendar": "{\"part\":\"lifting bracket\",\"lead_time_working_days\":12}",
+    "website_order_card": "{\"order\":418,\"part\":\"lifting bracket\",\"status\":\"not started\"}",
+    "website_section_calculator": "{\"error\":\"not available\"}"
+  },
   "versions": [
     {
       "version": "As published",
