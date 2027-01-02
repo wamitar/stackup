@@ -105,7 +105,7 @@ export class Drawing {
     const L = (this.plan = layout(report, this.tall));
     const pad = 22, tail = this.tall ? 90 : 205;
     const w = (this.tall ? L.breadth : L.length + tail) + pad * 2, h = (this.tall ? L.length + tail : L.breadth) + pad * 2;
-    const svg = el("svg", { viewBox: `${-pad} ${-pad} ${w} ${h}`, class: "asm", role: "group", "aria-label": `Assembly drawing of ${report.agents.length} agents and ${report.joints.length} joints. Each joint is a button.` });
+    const svg = el("svg", { viewBox: `${-pad} ${-pad} ${w} ${h}`, class: "asm", role: "group", "aria-label": `Assembly drawing. Agents: ${report.agents.length}. Joints: ${report.joints.length}. Each joint is a button.` });
     const room = this.host.clientWidth || w;
     svg.style.width = `${Math.max(Math.min(w * 1.25, room), w * (this.tall ? 0.94 : 0.72))}px`;
     svg.append(el("defs", {}, el("pattern", { id: "hatch", width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, el("line", { x1: 0, y1: 0, x2: 0, y2: 7, class: "hatch-line" }))));

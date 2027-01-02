@@ -98,7 +98,7 @@ export class Stackup {
     const text = caughtAt ? `${caughtAt} can re-read this with ${list(j.shared)} and is told to, so the wrong answer stops here.`
       : j.verdict === "labelled" ? `There is no tool to check this with, so the wrong answer still gets through. The most that can be added is a warning from the ${j.parent}.`
         : `${piece?.effect || "Nothing on the way is told to check it, so it can reach the visitor."}`;
-    $("#trace-note").textContent = nice(text).replace(/^./, (c) => c.toUpperCase());
+    $("#trace-note").textContent = nice(text).replace(/(^|[.!?]\s+)([a-z])/g, (m, a, c) => a + c.toUpperCase());
     return { ok: true, joint: j.id, passes: path, stopped_at: caughtAt, explanation: text, basis: "Worst case read from the network’s structure. No model ran." };
   }
 
@@ -228,10 +228,10 @@ export class Stackup {
 
   render() {
     const { report } = this, s = report.summary;
-    $("#sheet-title").textContent = this.title;
+    $("#sheet-title").textContent = nice(this.title);
     $("#sheet-about").textContent = this.about; $("#sheet-about").hidden = !this.about;
     $("#sheet-source").textContent = this.source === "specimen" ? "" : `Read from ${this.source}`;
-    $("#sheet-count").textContent = s.joints ? `${plural(s.agents, "agent")}. ${s.held} of ${plural(s.joints, "handover")} checked${s.labelled ? `, ${s.labelled} with a warning` : ""}.` : "One agent, so nothing is handed over.";
+    $("#sheet-count").textContent = s.joints ? `${plural(s.agents, "agent")}. ${s.held} of ${plural(s.joints, "handover")} checked${s.labelled ? `, ${s.labelled} with a warning` : ""}.` : "One agent, so nothing is handed over and there is nothing to check. Try Machine shop above to see a team."; $("#do-trace").hidden = !s.joints;
     $("#sheet-notes").textContent = report.notes.join(" ");
     for (const b of document.querySelectorAll("[data-specimen]")) b.setAttribute("aria-pressed", String(b.dataset.specimen === this.specimen));
     const pickNet = $("#others"); pickNet.hidden = !(this.others?.length > 1);
@@ -254,7 +254,7 @@ export class Stackup {
     box.hidden = !j; $("#proof").hidden = !j; $("#proof-none").hidden = !!j;
     if (j) {
       $("#joint-name").textContent = `${nice(j.childLabel)} to ${nice(j.parent)}`;
-      $("#joint-why").textContent = nice(this.why(j)).replace(/^./, (c) => c.toUpperCase());
+      $("#joint-why").textContent = nice(this.why(j)).replace(/(^|[.!?]\s+)([a-z])/g, (m, a, c) => a + c.toUpperCase());
       const line = this.redlined.find((r) => r.id === j.id), quote = $("#joint-quote");
       quote.hidden = !(j.told && !line);
       if (!quote.hidden) quote.replaceChildren(`${j.told.agent} is told: `, make("q", { textContent: j.told.quote }));
@@ -332,7 +332,7 @@ export class Stackup {
     const form = $("#load-form");
     const load = async (address, wanted) => {
       this.say("Reading the site’s public files…"); $("#sheet").setAttribute("aria-busy", "true");
-      try { await this.openAddress(address, wanted); if (this.wanted) { this.pick(this.wanted); this.wanted = null; } this.say(`Done. ${this.title} is shown in the assembly.`); $("#sheet").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (e) { this.complain(e.message); }
+      try { await this.openAddress(address, wanted); if (this.wanted) { this.pick(this.wanted); this.wanted = null; } this.say(`Done. ${nice(this.title)} is shown in the assembly.`); $("#sheet").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (e) { this.complain(e.message); }
       $("#sheet").removeAttribute("aria-busy");
     };
     form.addEventListener("submit", (e) => { e.preventDefault(); load(form.address.value); });
@@ -345,7 +345,7 @@ export class Stackup {
     });
     $("#do-trace").addEventListener("click", () => this.sendWrongFigure());
     $("#do-redline").addEventListener("click", () => { this.redlineJoint(); const id = this.selected, v = this.version; setTimeout(() => { if (v === this.version && id === this.selected) this.sendWrongFigure(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1250); $("#do-trace").focus({ preventScroll: true }); });
-    $("#do-reset").addEventListener("click", () => { this.reset(); $("#joint-name").focus(); });
+    $("#do-reset").addEventListener("click", () => { this.reset(); $("#do-trace").focus({ preventScroll: true }); });
     $("#do-download").addEventListener("click", () => {
       const a = make("a", { href: URL.createObjectURL(new Blob([JSON.stringify(this.network, null, 2)], { type: "application/json" })), download: `${this.title.toLowerCase().replace(/[^a-z0-9]+/g, "_")}.network.json` });
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
