@@ -1,0 +1,8 @@
+{
+  "name": "stackup",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node tools/serve.mjs", "test": "node --test \"tests/*.test.mjs\"" }
+}

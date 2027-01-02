@@ -52,6 +52,9 @@ export class AssistantMount {
       });
       AssistantMount.engine = booted.engine;
       Stackup.page.engine = booted.engine;
+      // Stackup's own inspector runs behind the guard it offers to other sites.
+      const { installGuard } = await import("./js/stackup-guard.js");
+      installGuard(booted.engine, { onEvent: () => { status.textContent = "The guard held back an answer and sent the agent to check it."; } });
       Stackup.page.renderProof();
       // Keep the settings folded until the visitor wants them.
       const settings = document.querySelector("[data-ns-slot=settings] details");
@@ -66,6 +69,8 @@ export class AssistantMount {
         : "Assistant connected to this page.";
       if (!needsKey) {
         AssistantMount.greet();
+        // Saving a key reloads the page, so open the test that was waiting for it.
+        document.querySelector("#own").open = true;
       }
       return booted.engine;
     } catch (error) {

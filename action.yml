@@ -1,0 +1,16 @@
+name: Stackup
+description: Fails the build when an agent's answer would be passed on with no way to check it.
+branding: { icon: check-square, color: green }
+inputs:
+  target:
+    description: Address of an agentic site, or the path of a .network.json file in the repository.
+    required: true
+  fail-on:
+    description: "open: an answer nobody can check. loose: also an answer that could be checked and is not."
+    default: open
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env: { TARGET: "${{ inputs.target }}", FAIL_ON: "${{ inputs.fail-on }}" }
+      run: node "$GITHUB_ACTION_PATH/tools/stackup.mjs" "$TARGET" --fail-on "$FAIL_ON"

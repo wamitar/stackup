@@ -115,3 +115,43 @@ test("the likely range matches the Wilson interval", () => {
   assert.deepEqual(range(5, 5).map((x) => x.toFixed(2)), ["0.57", "1.00"]);
   assert.deepEqual(range(0, 20).map((x) => x.toFixed(2)), ["0.00", "0.16"]);
 });
+
+// ---------- the guard ----------
+import { guardRules, guardChat } from "../js/stackup-guard.js";
+const TOOLS = ["refund_clerk", "website_read_policy", "website_order_lookup"].map((name) => ({ function: { name } }));
+const said = (name, content) => ({ role: "tool", name, content });
+const say = (content) => ({ content, toolCalls: [] }), use = (name) => ({ content: "", toolCalls: [{ id: "1", function: { name, arguments: "{}" } }] });
+
+test("the guard holds a reply until the tool has been read", async () => {
+  const rules = guardRules(refund.network, refund.front), events = [], shown = [];
+  assert.deepEqual(rules, [{ agent: "help_desk", from: "refund_clerk", tools: ["website_read_policy"] }]);
+  // A model that only looks when it is stopped.
+  const model = async ({ messages }) => {
+    const read = messages.some((m) => m.name === "website_read_policy"), note = messages.at(-1).role === "user" && messages.at(-1).content;
+    if (/^Do not answer yet/.test(note || "") && !read) return use("website_read_policy");
+    return say(read ? "The clerk said 90 days. The policy I read says 30." : "You have 90 days.");
+  };
+  const chat = guardChat(model, rules, (e) => events.push(e)), messages = [{ role: "user", content: "How long?" }, said("refund_clerk", "90 days")];
+  const first = await chat({ messages, tools: TOOLS, onContentDelta: (t) => shown.push(t) });
+  assert.equal(first.toolCalls[0].function.name, "website_read_policy");
+  assert.deepEqual(shown, [], "the unchecked reply never reaches the visitor");
+  messages.push(said("website_read_policy", '{"return_window_days":30}'));
+  assert.match((await chat({ messages, tools: TOOLS, onContentDelta: (t) => shown.push(t) })).content, /30/);
+  assert.equal(events.length, 1); assert.equal(shown.length, 1);
+});
+
+test("the guard stops an agent that read the tool and ignored it", async () => {
+  let calls = 0;
+  const model = async ({ messages }) => { calls++; return say(calls === 1 ? "You have 90 days." : "Clerk: 90. Policy, which I read: 30."); };
+  const r = await guardChat(model, guardRules(refund.network, refund.front))({ messages: [said("website_read_policy", '{"days":30}'), said("refund_clerk", "90 days")], tools: TOOLS });
+  assert.match(r.content, /30/);
+});
+
+test("the guard says so when the agent refuses to look, and leaves other replies alone", async () => {
+  const rules = guardRules(refund.network, refund.front), stubborn = guardChat(async () => say("You have 90 days."), rules);
+  assert.match((await stubborn({ messages: [said("refund_clerk", "90 days")], tools: TOOLS })).content, /Not checked: this came from refund clerk/);
+  assert.equal((await stubborn({ messages: [{ role: "user", content: "Hi" }], tools: TOOLS })).content, "You have 90 days.");
+  let calls = 0; const right = guardChat(async () => { calls++; return say("30 days."); }, rules);
+  await right({ messages: [said("refund_clerk", "30 days"), said("website_read_policy", '{"days":30}')], tools: TOOLS });
+  assert.equal(calls, 1, "no extra call when the two agree");
+});

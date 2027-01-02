@@ -28,7 +28,7 @@
   Access-Control-Allow-Origin: *
 /data/validation.json
   Access-Control-Allow-Origin: *
-/data/results-delivery.json
+/data/results.json
   Access-Control-Allow-Origin: *
 /js/stackup.js
   Access-Control-Allow-Origin: *

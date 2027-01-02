@@ -178,7 +178,7 @@ export class Stackup {
     if (!check.ok) return check;
     this.pick(check.joint);
     const j = this.current(), piece = this.pieces[j.id];
-    this.testing = true; this.abort = new AbortController();
+    $("#own").open = true; this.testing = true; this.abort = new AbortController();
     this.result = { joint: j.id, runs: [], running: true };
     this.renderProof();
     try {
@@ -201,7 +201,7 @@ export class Stackup {
     if (!check.ok) return check;
     this.pick(check.joint);
     const joint = check.joint, piece = this.pieces[joint], c = (this.compared = { joint, rows: [], running: true });
-    this.testing = true; this.abort = new AbortController(); this.renderProof();
+    $("#own").open = true; this.testing = true; this.abort = new AbortController(); this.renderProof();
     try {
       const chat = await this.chat(), live = {};
       c.live = live;

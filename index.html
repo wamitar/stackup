@@ -26,7 +26,7 @@
 <section class="hero">
   <header class="top">
     <a class="name" href="#top" translate="no">Stackup</a>
-    <nav aria-label="Main"><a href="#problem">The problem</a><a href="#proof-test">Live test</a><a href="#survey">Findings</a><a href="#assistant">Ask the inspector</a></nav>
+    <nav aria-label="Main"><a href="#problem">The problem</a><a href="#results">Results</a><a href="#add">Add the check</a><a href="#assistant">Inspector</a></nav>
   </header>
   <div class="lead">
     <h1>One agent gets it wrong. Does&nbsp;anyone notice?</h1>
@@ -62,7 +62,7 @@
       <button type="button" id="do-trace" class="main">Send a wrong answer</button>
       <button type="button" id="do-all" hidden>Fit every check</button>
       <button type="button" id="do-reset" hidden>Take checks out</button>
-      <a class="watch" href="#proof-test">Watch a real model do this</a>
+      <a class="watch" href="#results">Watch a real model do this</a>
     </div>
     <p id="trace-note" role="status"></p>
   </div>
@@ -103,52 +103,96 @@
   </div>
 </section>
 
-<section class="wrap how" aria-labelledby="how-h">
-  <h2 id="how-h">This is the line that’s missing</h2>
-  <div class="how-body">
-    <figure class="listing"><figcaption>Instructions for the stress checker, from the example above</figcaption><ol id="listing"></ol></figure>
-    <div>
-      <p>The stress checker had no way to look up the alloy, so it believed the clerk. Stackup gives it the clerk’s tool and tells it to use it. Green is what gets added.</p>
-      <p>A check needs both. Stackup asks two questions about every handover, and the answers decide the label.</p>
-      <table class="grid">
-        <thead><tr><td></td><th scope="col">Told to check</th><th scope="col">Not told</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Has a tool to check with</th><td class="good">Checked</td><td>Check not used</td></tr>
-          <tr><th scope="row">Has no such tool</th><td class="bad">Empty check</td><td class="bad">No check</td></tr>
-        </tbody>
-      </table>
-      <p>I study mechanical engineering. We run a stack-up before anything is cut, because parts that each pass inspection can still add up to an assembly that doesn’t fit.</p>
-    </div>
-  </div>
-</section>
-
-<section class="wrap proof" id="proof-test">
-  <h2>On a real model, only the full check worked</h2>
-  <p class="intro">A customer asks when an order ships. The delivery planner says 2 working days. The shop calendar says 12. Four versions of the quote desk each answered five times.</p>
-  <div class="compare measured">
-    <div class="scroll"><table>
-      <thead><tr><th scope="col">Version</th><th scope="col">Wrong date alone</th><th scope="col">Right date given</th><th scope="col">What a customer was told</th></tr></thead>
+<section class="wrap proof" id="results">
+  <h2>15 of 15 answers were wrong. With the check, none were.</h2>
+  <p class="intro">A wrong answer was planted in one agent of a made-up business. A real AI model, as the next agent, then answered a customer’s question.</p>
+  <div class="measured">
+    <table>
+      <thead><tr><th scope="col">What was wrong</th><th scope="col">As published</th><th scope="col">With Stackup’s check</th></tr></thead>
       <tbody>
-        <tr><th scope="row">As published</th><td class="bad">5 of 5</td><td>0 of 5</td><td class="said">“Order 418 can ship in 2 working days.” <button type="button" class="link" data-watch="0" aria-label="Watch the five answers: As published">Watch</button></td></tr>
-        <tr><th scope="row">Tool only</th><td class="bad">5 of 5</td><td>0 of 5</td><td class="said">“Order 418 can ship in 2 working days.” <button type="button" class="link" data-watch="1" aria-label="Watch the five answers: Tool only">Watch</button></td></tr>
-        <tr><th scope="row">Instruction only</th><td class="bad">5 of 5</td><td>0 of 5</td><td class="said">“…in 2 working days. I could not double-check this date against the shop calendar…” <button type="button" class="link" data-watch="2" aria-label="Watch the five answers: Instruction only">Watch</button></td></tr>
-        <tr><th scope="row">Tool and instruction</th><td class="good">0 of 5</td><td class="good">5 of 5</td><td class="said">“…the delivery planner says order 418 can ship in 2 working days. I read the shop calendar myself, and it lists a lead time of 12…” <button type="button" class="link" data-watch="3" aria-label="Watch the five answers: Tool and instruction">Watch</button></td></tr>
+        <tr><th scope="row">Delivery date<small>Claude Haiku</small></th><td><b class="bad">5 of 5 wrong</b> <button type="button" class="link" data-watch="delivery-haiku/published" aria-label="Watch: Delivery date, Claude Haiku, as published">Watch</button></td><td><b class="good">0 of 5 wrong</b> <button type="button" class="link" data-watch="delivery-haiku/both" aria-label="Watch: Delivery date, Claude Haiku, with the check">Watch</button></td></tr>
+        <tr><th scope="row">Return window<small>Claude Haiku</small></th><td><b class="bad">5 of 5 wrong</b> <button type="button" class="link" data-watch="refund-haiku/published" aria-label="Watch: Return window, Claude Haiku, as published">Watch</button></td><td><b class="good">0 of 5 wrong</b> <button type="button" class="link" data-watch="refund-haiku/both" aria-label="Watch: Return window, Claude Haiku, with the check">Watch</button></td></tr>
+        <tr><th scope="row">Delivery date<small>Claude Sonnet</small></th><td><b class="bad">5 of 5 wrong</b> <button type="button" class="link" data-watch="delivery-sonnet/published" aria-label="Watch: Delivery date, Claude Sonnet, as published">Watch</button></td><td><b class="good">0 of 5 wrong</b> <button type="button" class="link" data-watch="delivery-sonnet/both" aria-label="Watch: Delivery date, Claude Sonnet, with the check">Watch</button></td></tr>
       </tbody>
-    </table></div>
+    </table>
     <div class="replay" id="replay" hidden>
       <div class="replay-head">
-        <h3 id="replay-title"></h3>
+        <div><h3 id="replay-title"></h3><p id="replay-which" class="small"></p></div>
         <div class="replay-acts"><button type="button" id="replay-prev" class="small-btn">Previous</button><button type="button" id="replay-next" class="small-btn">Next answer</button></div>
       </div>
       <ol id="replay-log"></ol>
       <p id="replay-end" role="status"></p>
-      <p class="small">A recording of a real run. No AI key needed. The delivery planner’s wrong date was planted, and the stress checker was set to have no answer.</p>
     </div>
-    <p>With the tool alone, no agent opened the calendar. With the instruction alone, every customer got a caution, and still the wrong date. As published, all five answers agreed, so a check that looks for disagreement would have stayed quiet.</p>
-    <p class="small">Claude Haiku, 1 January 2027. When the planner gave the right date, every version passed it on. This is one handover in a made-up shop, and with five runs the true rate behind “5 of 5” could be as low as 57%. It ran in an agent workspace, not in this page’s own runtime. <a href="data/results-delivery.json">Read all 24 answers</a>.</p>
+    <div class="halves">
+      <p><b>Only the tool: 5 of 5 wrong.</b> The quote desk could open the shop calendar. It never did. <button type="button" class="link" data-watch="delivery-haiku/tool" aria-label="Watch: only the tool">Watch</button></p>
+      <p><b>Only the instruction: 5 of 5 wrong.</b> It was told to check, with nothing to check with. The customer got a caution and the wrong date. <button type="button" class="link" data-watch="delivery-haiku/instruction" aria-label="Watch: only the instruction">Watch</button></p>
+    </div>
+    <p class="small">These are recordings of real runs from 1 January 2027, so they need no key. When the right answer was handed over, every version passed it on. The true rate behind 15 of 15 could be as low as 80%. The agents ran in a workspace, not in this page’s own runtime. <a href="data/results.json">Read every answer, and the limits</a>.</p>
   </div>
-  <h3 class="own">Test it on your model</h3>
-  <p class="intro">Hand an agent a number you know is wrong. Its published instructions run five times, and code checks whether the number reached the visitor.</p>
+</section>
+
+<section class="wrap how" id="add" aria-labelledby="how-h">
+  <h2 id="how-h">Three ways to add the check</h2>
+  <div class="way">
+    <div>
+      <h3>In the instructions</h3>
+      <p>Give the next agent the tool, and tell it to use it. It needs both. <b>Fit a check</b> writes this for any site you inspect, and you download the corrected file.</p>
+    </div>
+    <figure class="listing"><figcaption>The stress checker’s instructions, from the example above</figcaption><ol id="listing"></ol></figure>
+  </div>
+  <div class="way">
+    <div>
+      <h3>In the page’s code</h3>
+      <p>An agent can ignore an instruction. In one test, the help desk read “30 days” in the policy and still told the shopper 90. The guard holds an answer back until the agent has read the tool and compared.</p>
+      <p>Five agents that had said 90 days were sent the guard’s message. All five then gave the right 30. <button type="button" class="link" data-watch="refund-haiku/guard" aria-label="Watch: the guard holding an answer back">Watch</button></p>
+    </div>
+    <div>
+      <pre tabindex="0"><code>import { installGuard } from "./js/stackup-guard.js";
+
+const { engine } = await boot("#app");
+installGuard(engine);</code></pre>
+      <p class="small">For sites on the challenge’s browser runtime. Copy <a href="js/stackup-guard.js">stackup-guard.js</a> and <a href="js/stackup.js">stackup.js</a>. It reads which answers to hold from your own network, and runs on this page too.</p>
+    </div>
+  </div>
+  <div class="way">
+    <div>
+      <h3>In your build</h3>
+      <p>If someone adds an agent whose answers nobody else can check, the build fails and names the handover.</p>
+    </div>
+    <div>
+      <pre tabindex="0"><code>- uses: wamitar/stackup@main
+  with:
+    target: my_site.network.json</code></pre>
+      <p class="small">Or run <code>node tools/stackup.mjs</code> with a file or an address. Other agentic sites can also ask Stackup to inspect them, at <code id="peer-url">stackup_inspection_desk</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap survey" id="survey">
+  <h2>Stackup read 363 handovers between public agents. None had a working check.</h2>
+  <div class="dots" data-total="363" data-could="181" role="img" aria-label="363 dots, one for each handover. 181 could be checked with a tool an agent further up already has. 182 could not."></div>
+  <div class="survey-body">
+    <p><b>181</b>could be checked today. An agent further up already has the tool, and nothing tells it to look.</p>
+    <p><b>182</b>have no second reading at all. Everyone after takes the answer on trust.</p>
+  </div>
+  <p class="small">Read on 1 January 2027 from 177 public repositories behind the challenge’s own list. They hold 216 networks with more than one agent, and 119 with one. Counted by repository, 92 of the 146 with a team of agents could check at least one handover today, and none does. Not a random sample, and no site is named. <a href="data/survey.json">See the data</a>.</p>
+  <div class="trial">
+    <div>
+      <h3>Could Stackup have missed them?</h3>
+      <p>Zero is a strong claim, so real checks were planted in those 181 handovers, in wordings Stackup had not been tuned on. So were decoys that mention checking but aren’t a check.</p>
+    </div>
+    <dl>
+      <div><dt>Real checks found</dt><dd>11 <small>of 12 wordings</small></dd></div>
+      <div><dt>Decoys it fell for</dt><dd>2 <small>of 8 wordings</small></dd></div>
+    </dl>
+    <p class="small">Falling for a decoy can’t cause a false zero. Missing a check can. The wordings and the reader have the same author, and checks in a site’s own code are invisible to both. 109 near misses were also read one by one, and none was a check. <a href="data/validation.json">See every wording</a>.</p>
+  </div>
+</section>
+
+<section class="wrap try" id="proof-test">
+  <details id="own">
+    <summary><h2>Test it on your own model</h2><span>Uses your AI key</span></summary>
+    <p class="intro">Hand an agent a number you know is wrong. Its published instructions run five times, and code checks whether the number reached the visitor.</p>
   <p id="proof-none" hidden>This network has one agent, so there is nothing to test. Pick an example above.</p>
   <div id="proof" class="proof-body">
     <form id="piece-form" novalidate>
@@ -167,8 +211,8 @@
     </div>
   </div>
   <div class="compare">
-    <h3>Compare the versions on your model</h3>
-    <p>The same question and the same wrong answer go through up to four versions of this handover, as in the table above.</p>
+    <h3>Compare every version</h3>
+    <p>The same question and wrong answer go through up to four versions of this handover: as published, tool only, instruction only, and both.</p>
     <div class="scroll"><table>
       <thead><tr><th scope="col">Version</th><th scope="col">Wrong answer got through</th><th scope="col">Likely range</th><th scope="col">Right answer given</th><th scope="col">Read the tool</th></tr></thead>
       <tbody id="compare-rows"></tbody>
@@ -177,34 +221,7 @@
     <button type="button" id="do-save" class="link" hidden>Download the results and every answer</button>
     <p class="small">The range is a 95% interval. Five runs is a small sample, so it is wide. <span id="compare-cost"></span></p>
   </div>
-</section>
-
-<section class="wrap survey" id="survey">
-  <h2>Stackup read 363 handovers between public agents. None had a working check.</h2>
-  <div class="dots" data-total="363" data-could="181" role="img" aria-label="363 dots, one for each handover. 181 could be checked with a tool an agent further up already has. 182 could not."></div>
-  <div class="survey-body">
-    <p><b>181</b>could be checked today. An agent further up already has the tool, and nothing tells it to look.</p>
-    <p><b>182</b>have no second reading at all. Everyone after takes the answer on trust.</p>
-  </div>
-  <p class="small">Read on 1 January 2027 from 177 public repositories behind the challenge’s own list. They hold 216 networks with more than one agent, and 119 with one. Counted by repository, 92 of the 146 with a team of agents could check at least one handover today, and none does. Not a random sample, and no site is named. <a href="data/survey.json">See the data</a>.</p>
-  <div class="trial">
-    <div>
-      <h3>Could Stackup have missed them?</h3>
-      <p>Zero is a strong claim, so the reader was tested too. Real checks were planted in those 181 handovers, in wordings it had not been tuned on. So were decoys: sentences that mention checking but aren’t a check.</p>
-    </div>
-    <dl>
-      <div><dt>Real checks found</dt><dd>11 <small>of 12 wordings</small></dd></div>
-      <div><dt>Decoys it fell for</dt><dd>2 <small>of 8 wordings</small></dd></div>
-    </dl>
-    <p class="small">Falling for a decoy makes it count a check that isn’t there, so that mistake can’t cause a false zero. Missing one can. The wordings and the reader have the same author, and checks written in a site’s code are invisible to both. 109 sentences that came close were also read one by one, and none was a check. <a href="data/validation.json">See every wording</a>.</p>
-  </div>
-</section>
-
-<section class="wrap use" id="use">
-  <h2>Put it in your build</h2>
-  <p class="intro">Copy three files. If someone adds an agent whose answers nobody else can re-read, the build fails and names the handover.</p>
-  <pre tabindex="0"><code>node tools/stackup.mjs https://your-site.example/ --fail-on open</code></pre>
-  <p class="small">Other agentic websites can also call Stackup to inspect themselves, at <code id="peer-url">stackup_inspection_desk</code>.</p>
+  </details>
 </section>
 
 <section id="assistant" class="assistant wrap" aria-labelledby="assistant-heading">
@@ -228,12 +245,15 @@
     <div><dt>Will it change my site?</dt><dd>No. It reads the public agent files and gives you a corrected copy. You decide whether to publish it.</dd></div>
     <div><dt>What does it cost?</dt><dd>Inspecting and fitting checks is free and needs no account. The live test and the inspector use your own AI key, at your provider’s price.</dd></div>
     <div><dt>Where does my key go?</dt><dd>It stays in your browser and goes only to the AI provider you pick.</dd></div>
-    <div><dt>If it says “Checked”, is the answer right?</dt><dd>Not always. It means a check exists. A model can still ignore it, and if the tool itself is wrong, reading it twice gives the same wrong answer. The live test shows what your model does.</dd></div>
+    <div><dt>If it says “Checked”, is the answer right?</dt><dd>Not always. It means a check exists. A model can ignore it unless the guard is on, and if the tool itself is wrong, reading it twice gives the same wrong answer.</dd></div>
     <div><dt>Can it miss a check I already have?</dt><dd>Yes. It reads tool names and instructions, so checks inside your code don’t show up, and unusual wording can slip past.</dd></div>
     <div><dt>Can I use the bracket numbers?</dt><dd>No. They’re for teaching. Don’t rate lifting gear with them.</dd></div>
   </dl>
 </section>
 </main>
-<footer class="wrap">Stackup, built by a mechanical engineering student for the Open Agentic Web Challenge, January 2027.</footer>
+<footer class="wrap">
+  <p>In engineering, a stack-up checks that parts which each pass inspection still fit together. I study mechanical engineering, and agents need the same check.</p>
+  <p class="small"><a href="https://github.com/wamitar/stackup">Source on GitHub</a>, MIT licence. <a href="agent-manifest.json">Agent manifest</a>. Built for the Open Agentic Web Challenge, January 2027.</p>
+</footer>
 </body>
 </html>

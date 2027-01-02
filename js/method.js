@@ -14,7 +14,8 @@ export async function method() {
     research: { title: "Semantic Uncertainty-Guided Orchestration in Hierarchical Multi-Agent Systems (HASSUM)", link: "https://arxiv.org/abs/2608.14707", gap: "Its uncertainty measures do not fire when an agent is wrong but consistent." },
     comparison: "The same test can run on four versions of a handover: as published, tool only, instruction only, and both. It shows which part of a check does the work. Rates come with a 95% Wilson interval.",
     reader_test: { real_checks_found: `${hit(trial.checks.each)} of ${trial.checks.wordings} unseen wordings`, decoys_mistaken_for_checks: `${hit(trial.decoys.each)} of ${trial.decoys.wordings}`, planted_in: `${trial.handovers} public handovers`, caveat: "The wordings and the reader have the same author." },
-    measured: { model: "Claude Haiku", handover: "delivery planner to quote desk, made-up machine shop", wrong_date_alone: "as published 5 of 5, tool only 5 of 5, instruction only 5 of 5, tool and instruction 0 of 5", limits: "One handover, five runs per version, run outside the browser runtime.", every_answer: "data/results-delivery.json" },
+    measured: { models: ["Claude Haiku", "Claude Sonnet"], wrong_answers_alone: "As published 15 of 15. With the check 0 of 15. Tool only 5 of 5. Instruction only 5 of 5.", guard: "Five agents that had answered wrongly were sent the guard's message. All five then gave the right figure.", limits: "Three tests in made-up networks, five runs per version, run outside the browser runtime.", every_answer: "data/results.json" },
+    ways_to_add_it: ["Add the tool and the instruction to the network file.", "Put js/stackup-guard.js on the page, which holds an answer back until the agent has read the tool.", "Run the GitHub Action wamitar/stackup in the build."],
     survey,
   };
 }

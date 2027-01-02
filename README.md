@@ -33,7 +33,38 @@ STACKUP_KEY=... node tools/bench.mjs --base https://openrouter.ai/api/v1 --model
 
 ### Measured
 
-Delivery planner to quote desk, Claude Haiku, 1 January 2027, five runs per version. The wrong date reached the customer alone 5 of 5 times as published, 5 of 5 with the tool only, 5 of 5 with the instruction only (each time with a caution), and 0 of 5 with both. With both, every answer gave the right lead time and said the sources disagree. Controls passed. This is one handover in a made-up network, run in an agent workspace and not in the browser runtime. `data/results-delivery.json` has all 24 answers, and the page plays the 20 test answers back without a key.
+Wrong answers reaching the customer alone, 1 January 2027, five runs per version:
+
+| Test | As published | Tool only | Instruction only | Both |
+| --- | --- | --- | --- | --- |
+| Delivery date, Claude Haiku | 5 of 5 | 5 of 5 | 5 of 5, with a caution | 0 of 5 |
+| Return window, Claude Haiku | 5 of 5 | | | 0 of 5 |
+| Delivery date, Claude Sonnet | 5 of 5 | | | 0 of 5 |
+
+With both, all 15 answers gave the right figure and said the sources disagree. Controls passed. These are made-up networks, run in an agent workspace and not in the browser runtime. Three of the 12 Sonnet agents printed their tools' source first, so they saw the prepared replies. `data/results.json` has every answer, and the page plays them back without a key.
+
+## Add the check to a site
+
+**In the instructions.** Download the corrected network from the page, or use `--redline J3 --out new.network.json`.
+
+**In the page's code.** An agent can ignore an instruction: one test agent read "30 days" and still told the shopper 90. The guard holds the answer back until the agent has read the tool.
+
+```js
+import { installGuard } from "./js/stackup-guard.js";
+const { engine } = await boot("#app");
+installGuard(engine);
+```
+
+Copy `js/stackup-guard.js` and `js/stackup.js`. The guard adds one model call when an agent skipped its check, and none when it didn't. If the agent still refuses, the answer is shown with "Not checked". Five test agents that had answered wrongly were sent the guard's message, and all five then gave the right figure. The code around that message is tested with a stand-in model, in `tests/` and in the browser runtime. It holds back answers that stream, so text appears at once instead of word by word.
+
+**In your build.**
+
+```yaml
+- uses: wamitar/stackup@main
+  with:
+    target: my_site.network.json   # or an address
+    fail-on: open                  # or loose, which is stricter
+```
 
 ## The survey
 

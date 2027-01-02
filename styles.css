@@ -158,8 +158,6 @@ ins { text-decoration: none; }
 .verdict small { font-size: .88rem; color: #9aa1a9; }
 
 .how, .proof, .survey, .use, .assistant, .asked { padding-top: clamp(88px, 11vw, 160px); }
-.how-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 36px clamp(36px, 5vw, 80px); margin-top: 40px; align-items: start; }
-.how-body > div { display: grid; gap: 18px; max-width: 44ch; }
 .listing { margin: 0; border: 1.5px solid var(--ink); background: #fff; }
 .listing figcaption { border-bottom: 1.5px solid var(--ink); padding: 11px 18px; font-weight: 600; }
 .listing ol { list-style: none; margin: 0; padding: 12px 0; }
@@ -252,14 +250,7 @@ footer { font-size: .9rem; color: var(--soft); padding-block: clamp(70px, 8vw, 1
 .asm .note-text { fill: #fff; font-size: 15px; }
 @keyframes leak { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
-/* Tables: how a check is judged, and the comparison */
-.grid, .compare table { border-collapse: collapse; width: 100%; }
-.grid th, .grid td { border: 1.5px solid var(--ink); padding: 10px 12px; text-align: left; font-size: .95rem; line-height: 1.3; }
-.grid thead td { border: 0; }
-.grid th { font-weight: 500; }
-.grid tbody td { font-weight: 600; }
-.grid .good { background: var(--check); color: #fff; }
-.grid .bad { color: var(--wrong); }
+/* Results, the comparison, and the reader test */
 .compare { margin-top: clamp(56px, 7vw, 96px); display: grid; gap: 16px; justify-items: start; }
 .compare h3, .trial h3 { font-size: 1.5rem; letter-spacing: -.025em; line-height: 1.2; }
 .compare > p { max-width: 66ch; }
@@ -269,12 +260,6 @@ footer { font-size: .9rem; color: var(--soft); padding-block: clamp(70px, 8vw, 1
 .compare tbody td:not(.same) { font-weight: 600; }
 .compare .good { color: var(--check); } .compare .bad { color: var(--wrong); }
 .compare .wait, .compare .same { color: var(--soft); font-weight: 400; }
-.measured { margin-top: 40px; }
-.measured .said { font-weight: 400 !important; max-width: 46ch; line-height: 1.4; }
-.measured td:not(.said) { white-space: nowrap; }
-.own { font-family: var(--letter); font-stretch: 116%; font-size: clamp(1.7rem, 3vw, 2.4rem); font-weight: 620; letter-spacing: -.04em; line-height: 1.1; margin-top: clamp(64px, 8vw, 112px); }
-.measured .said .link { margin-left: 8px; white-space: nowrap; }
-.measured .said .link[aria-pressed="true"] { text-decoration: none; font-weight: 600; }
 .replay { width: 100%; border: 1.5px solid var(--ink); padding: clamp(18px, 2.6vw, 32px); margin-block: 12px 20px; }
 .watch { align-self: center; margin-left: 8px; font-weight: 500; }
 .replay-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; }
@@ -300,23 +285,43 @@ footer { font-size: .9rem; color: var(--soft); padding-block: clamp(70px, 8vw, 1
 .trial > .small { grid-column: 1 / -1; }
 #do-download + #do-link { margin-left: 18px; } #do-download[hidden] + #do-link { margin-left: 0; }
 
+.measured { margin-top: clamp(36px, 4.5vw, 60px); display: grid; gap: 28px; }
+.measured table { border-collapse: collapse; width: 100%; }
+.measured th, .measured td { text-align: left; padding: 18px 20px 18px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.measured thead th { color: var(--soft); font-weight: 500; font-size: .95rem; padding-block: 0 12px; border-bottom: 2px solid var(--ink); }
+.measured tbody th { font-weight: 600; font-size: 1.15rem; } .measured tbody th small { display: block; font-weight: 400; font-size: .95rem; color: var(--soft); }
+.measured tbody td { font-size: 1.15rem; } .measured td b { font-weight: 600; margin-right: 10px; white-space: nowrap; }
+.measured .bad { color: var(--wrong); } .measured .good { color: var(--check); }
+[data-watch] { font-size: 1rem; min-height: 0; padding: 0; line-height: 1.2; } [data-watch][aria-pressed="true"] { text-decoration: none; }
+.halves { display: grid; grid-template-columns: 1fr 1fr; gap: 20px clamp(40px, 7vw, 110px); } .halves p { max-width: 46ch; }
+#replay-log .held { background: #fbe9e6; padding-inline: 14px; margin-inline: -14px; }
+.proof h2 { max-width: 21ch; }
+.way { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 24px clamp(36px, 6vw, 96px); padding-block: clamp(32px, 4vw, 52px); border-top: 1px solid var(--line); align-items: start; }
+.how h2 + .way { margin-top: clamp(36px, 4.5vw, 56px); border-top: 2px solid var(--ink); }
+.way h3 { font-size: 1.5rem; letter-spacing: -.025em; line-height: 1.2; } .way > div:first-child p { margin-top: 12px; max-width: 42ch; }
+.way pre { margin: 0 0 14px; }
+.try { padding-top: clamp(88px, 11vw, 160px); }
+.try summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; cursor: pointer; border-block: 2px solid var(--ink); padding-block: 22px; list-style: none; }
+.try summary::-webkit-details-marker { display: none; } .try summary h2 { font-size: clamp(1.5rem, 2.6vw, 2.2rem); }
+.try summary span { color: var(--soft); } .try summary span::after { content: "+"; margin-left: 14px; font-size: 1.5rem; color: var(--ink); line-height: 0; } .try details[open] summary span::after { content: "–"; }
+footer p { max-width: 60ch; } footer p + p { margin-top: 12px; }
+
 @media (max-width: 860px) {
   .deck { margin-top: 24px; padding-right: 0; }
-  .lead, .bench, .proof-body, .how-body { grid-template-columns: minmax(0, 1fr); }
+  .lead, .bench, .proof-body { grid-template-columns: minmax(0, 1fr); }
   .samples [role="row"] { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   #replay-log li { grid-template-columns: minmax(0, 1fr); }
-  .measured .said .link { display: block; margin: 6px 0 0; }
   body { font-size: 16px; }
   .top { flex-wrap: wrap; gap: 0 20px; padding-block: 14px 6px; }
-  .top nav { width: 100%; justify-content: space-between; gap: 12px; font-size: .88rem; }
+  .top nav { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; font-size: .84rem; }
   .hero { min-height: 0; }
   .stage { flex: none; height: 590px; }
   .view-tools { right: 20px; bottom: 0; }
   .stage .fit { padding: 9px 13px; font-size: .92rem; }
   .asked dl { grid-template-columns: 1fr; }
-  .survey-body, .trial { grid-template-columns: minmax(0, 1fr); }
+  .survey-body, .trial, .way, .halves { grid-template-columns: minmax(0, 1fr); }
   .dots { grid-template-columns: repeat(auto-fill, minmax(11px, 1fr)); gap: 6px; }
   .acts { width: 100%; }
   .acts button { flex: 1 1 auto; padding-inline: 16px; }
@@ -328,11 +333,10 @@ footer { font-size: .9rem; color: var(--soft); padding-block: clamp(70px, 8vw, 1
   .nums i { font-size: 1.45rem; }
 }
 @media (max-width: 640px) {
-  .measured tr { display: grid; grid-template-columns: minmax(0, 1fr) 4.6rem 4.6rem; align-items: end; border-bottom: 1px solid var(--line); padding-block: 12px; }
-  .measured thead tr { border-bottom: 2px solid var(--ink); }
-  .measured th, .measured td { border: 0 !important; padding: 0 8px 0 0; }
-  .measured .said { grid-column: 1 / -1; margin-top: 6px; color: var(--soft); white-space: normal; }
-  .measured thead th:last-child { display: none; }
+  .measured table, .measured tbody, .measured tr, .measured td, .measured tbody th { display: block; } .measured thead { display: none; }
+  .measured tr { border-top: 1px solid var(--line); padding-block: 16px; } .measured tr:first-child { border-top: 2px solid var(--ink); }
+  .measured tbody th, .measured td { border: 0; padding: 0; } .measured td { margin-top: 8px; font-size: 1rem; }
+  .measured td::before { content: "As published"; display: inline-block; width: 9rem; color: var(--soft); } .measured td + td::before { content: "With the check"; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .asm .leak.run { animation: none; } .joint { transition: none; } }
 
